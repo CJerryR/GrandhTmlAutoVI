@@ -1,0 +1,313 @@
+// DUALVISION (arXiv:2604.18829) — PaperSkill-grade Narrative Timeline (195s · 10 Acts · 28 Beats + 3-Question Quiz)
+// Tone: Knowledgeable lab-mate presenting at a group meeting. Strict terminology preservation, zero telegraphic fragments.
+
+export const DUALVISION_TIMELINE = {
+  domIntro: [0.0, 12.5],
+  act01Street: [10.0, 26.0],
+  act02Thermal: [26.0, 42.0],
+  act03Voxel: [42.0, 58.0],
+  act04Trap: [58.0, 78.0],
+  act05Micro: [78.0, 102.0],
+  act06Cones: [102.0, 126.0],
+  collapse: [116.5, 120.5],
+  act07Gate: [126.0, 144.0],
+  act08Factory: [144.0, 164.0],
+  act09Showdown: [164.0, 184.0],
+  act10Finale: [184.0, 195.0],
+  end: 195.0,
+};
+
+export const DUALVISION_CHAPTERS = [
+  { t: 0.0, num: "01", name: "INPUT & DEGRADATION", zh: "真实输入与退化演算" },
+  { t: 26.0, num: "02", name: "LWIR SPECTRUM", zh: "长波红外穿透与边界" },
+  { t: 42.0, num: "03", name: "DUAL 24×24 TOKENS", zh: "双路空间对齐编码" },
+  { t: 58.0, num: "04", name: "O(4N²) OVERHEAD", zh: "拼接与相加的代价" },
+  { t: 78.0, num: "05", name: "EQ.(3) LOCAL xATTN", zh: "局部交叉注意力机制" },
+  { t: 102.0, num: "06", name: "MULTI-SCALE 2N→N", zh: "多尺度扩张与坍缩" },
+  { t: 126.0, num: "07", name: "DEG-AWARE GATE", zh: "退化感知训练" },
+  { t: 144.0, num: "08", name: "DV-204K PIPELINE", zh: "9轮闭环数据构建" },
+  { t: 164.0, num: "09", name: "DV-500 BENCHMARK", zh: "实测对比与压测" },
+  { t: 184.0, num: "10", name: "DUALVISION", zh: "总结与自测" },
+];
+
+// Frame-locked beats: top telemetry formula/metrics + optional CC subtitles (CC OFF by default!)
+export const MICRO_BEATS = [
+  {
+    t: 0.0,
+    ch: 0,
+    tag: "01-A · TASK PROMPT",
+    telemetry: "INPUT: 336×336 RGB + IR  |  CLIP ViT-L/14 → 576 tokens (d=1024)",
+    zh: "我们直接看一个真实驾驶与监控场景：把夜间街道输入给多模态大模型，同时问它前方有没有行人、路边垃圾桶是什么颜色。",
+    en: "Start with a real night-driving query: feed a street scene to an MLLM and ask both whether pedestrians are ahead and what color the roadside bin is.",
+  },
+  {
+    t: 6.5,
+    ch: 0,
+    tag: "01-B · TOKEN & COST MATH",
+    telemetry: "CONCAT: 2N = 1,152 → O(4N²)  |  DUALVISION: N = 576 (-75% ATTN)",
+    zh: "当 RGB 与红外双路经过冻结的 CLIP ViT-L/14 编码成各 576 个 patch token 后，论文要解决的核心矛盾立刻浮现：既要扛住退化，又不能让 token 翻倍拖垮推理算力。",
+    en: "Once a frozen CLIP ViT-L/14 encodes both RGB and IR into 576 patch tokens each, the core tension is clear: survive visual corruptions without doubling token count and quadrupling LLM attention cost.",
+  },
+  {
+    t: 12.5,
+    ch: 0,
+    tag: "01-C · RGB CORRUPTION",
+    telemetry: "RGB-ONLY ACC: 82.52% → 71.40% (DARK) → 63.00% (BLUR) | FOG 0.97",
+    zh: "在清晰夜街下，纯 RGB 模型能拿到 82.52% 的准确率；但只要光照压暗或卷入 0.97 强度的浓雾，短波可见光剧烈散射，模型对行人的判断就会断崖式跌到 63.00%。",
+    en: "On a clean night street, an RGB-only MLLM scores 82.52%, yet once darkness or 0.97 fog scatters visible light, its reasoning accuracy plunges to 63.00%.",
+  },
+  {
+    t: 26.0,
+    ch: 1,
+    tag: "02-A · THERMAL PENETRATION",
+    telemetry: "LWIR SPECTRUM  |  FOG/DARK ATTENUATION ≈ 0%",
+    zh: "长波红外传感器直接捕捉物体自身发射的热辐射，因此能无视黑夜与浓雾，把街道上的四名行人、骑行者和温热汽车引擎完整勾勒出来。",
+    en: "Long-wave infrared sensors measure emitted thermal radiation, cutting cleanly through darkness and fog to expose all four pedestrians, the cyclist, and the warm engine hood.",
+  },
+  {
+    t: 34.0,
+    ch: 1,
+    tag: "02-B · IR-ONLY BOUNDARY",
+    telemetry: "IR-ONLY CAP: 77.76% (TABLE C)  |  COLOR & TEXTURE LOST",
+    zh: "但单用红外也有明确边界：镜头转到路边那个鲜绿色的垃圾桶时，热成像只看得到冷灰轮廓，完全丢掉了颜色与细粒度外观，单模态精度也因此锁死在 77.76%。",
+    en: "Yet IR alone hits a hard ceiling: panning to the bright green wheelie bin, thermal imaging sees only a cold gray silhouette, stripping away color and capping IR-only accuracy at 77.76%.",
+  },
+  {
+    t: 42.0,
+    ch: 2,
+    tag: "03-A · SPATIAL REGISTRATION",
+    telemetry: "Z_RGB, Z_IR ∈ ℝ^(576×1024)  |  24×24 REGISTERED GRID",
+    zh: "既然可见光保色彩、红外保结构，而且两路 336×336 输入在物理空间上严格对齐，编码出来的上下两层 24×24 特征网格就会在每个坐标 (u,v) 上形成一一对应。",
+    en: "Because RGB preserves color, IR preserves structure, and both 336×336 inputs are spatially registered, their encoded 24×24 patch grids align one-to-one at every (u,v) coordinate.",
+  },
+  {
+    t: 58.0,
+    ch: 3,
+    tag: "04-A · ADDITION INTERFERENCE",
+    telemetry: "NAÏVE ADDITION: Z_RGB + Z_IR  |  TABLE D WINS: 1 / 13",
+    zh: "先看最省事的做法：如果直接把 RGB 和 IR 的特征逐元素相加，退化 RGB 里的浓雾白噪会直接混进清晰的红外热源，在 Table D 评测里只赢了 13 项中的 1 项。",
+    en: "Start with the simplest baseline: element-wise addition mixes fog noise from degraded RGB directly into crisp IR heat signatures, winning only 1 of 13 settings in Table D.",
+  },
+  {
+    t: 65.5,
+    ch: 3,
+    tag: "04-B · O(4N²) CONCAT WALL",
+    telemetry: "CONCAT: 2N = 1,152  |  SELF-ATTN: O(4N²)  |  WINS: 0 / 13",
+    zh: "如果把两路 token 首尾拼接成 2N = 1,152 长度再送进 LLM，自注意力计算矩阵面积会立刻膨胀 4 倍达到 O(4N²)，既耗算力又稀释了跨模态局部对应，最终 0/13 胜出。",
+    en: "Concatenating both streams into 2N = 1,152 tokens quadruples LLM self-attention area to O(4N²) while diluting local correspondence, yielding 0 of 13 wins.",
+  },
+  {
+    t: 78.0,
+    ch: 4,
+    tag: "05-A · LOCALIZED QUERY",
+    telemetry: "q_u = z_u^RGB W_Q  |  K_u, V_u = Z_IR[N_r(u)]  (EQ. 3)",
+    zh: "DUALVISION 的破局思路非常克制：既然空间已经对齐，某个被雾蒙住的 RGB token 根本没必要去注意全图 576 个红外位置，它只向正下方局部邻域 N_r(u) 发起 cross-attention。",
+    en: "DUALVISION takes a surgical approach: since the grids are aligned, a fogged RGB token never needs global attention—it queries only the local IR neighborhood N_r(u) directly underneath.",
+  },
+  {
+    t: 89.0,
+    ch: 4,
+    tag: "05-B · SOFTMAX & RESIDUAL",
+    telemetry: "α_u = softmax(q_u K_uᵀ / √d_k)  |  z̃_u = z_u^RGB + (α_u V_u) W_O",
+    zh: "点积算出的 softmax 权重会自动聚焦在正中行人热源的少数红外格子上，加权聚合后的热特征再经由残差连接注入原 RGB token，既保留了原有色彩语义，又补回了清晰轮廓。",
+    en: "Softmax weights automatically concentrate on the hot pedestrian IR patches, and the aggregated thermal cue flows back through a residual connection—preserving RGB color while restoring sharp shape.",
+  },
+  {
+    t: 102.0,
+    ch: 5,
+    tag: "06-A · MULTI-SCALE r ∈ {1,2,3}",
+    telemetry: "3 SEQUENTIAL BLOCKS: r = 1 (3×3) → r = 2 (5×5) → r = 3 (7×7)",
+    zh: "为了兼顾局部边缘对齐与更广的场景语境，模块串联了三层局部 cross-attention，邻域半径从 r=1 逐步扩到 r=2 与 r=3（Table A 消融在 12 项退化中拿下 8 项第一）。",
+    en: "To balance tight edge alignment with broader context, three sequential blocks expand the local radius from r=1 to r=2 and r=3, outperforming fixed and global attention in 8 of 12 degraded settings.",
+  },
+  {
+    t: 116.5,
+    ch: 5,
+    tag: "06-B · 2N → N COLLAPSE",
+    telemetry: "TOKENS: 1,152 → 576  |  LLM ATTN -75%  |  PARAMS +0.7% (+0.05B)",
+    zh: "三层融合结束后，双路 1,152 个 token 被完整吸收回单路 N = 576 个融合表示送入投影层与 LoRA 微调的 LLM：注意力算力直降约 75%，新增参数量只有 0.7%（+0.05B，Table 1）。",
+    en: "After three blocks, all 1,152 tokens collapse cleanly into N = 576 fused tokens for the projection and LoRA LLM—cutting attention compute by ~75% while adding only 0.7% parameters (+0.05B, Table 1).",
+  },
+  {
+    t: 126.0,
+    ch: 6,
+    tag: "07 · DEGRADATION-AWARE TRAINING",
+    telemetry: "p_d = 0.25 (BLUR / DARK / FOG)  |  TABLE B: 13 / 13 WINS (+6.47% BLUR)",
+    zh: "架构搭好后还有个隐藏风险：如果训练图全都清晰明亮，模型会偷懒只依赖 RGB。因此在训练时以 p_d = 0.25 的概率随机对 RGB 施加模糊、暗光或浓雾，逼出动态跨模态门控，在 Table B 全部 13 项测试完胜。",
+    en: "One hidden pitfall remains: trained only on clean images, the model stays RGB-lazy. Randomly corrupting 25% of training RGB inputs forces an adaptive spectral gate, sweeping Table B 13/13 (+6.47% on severe blur).",
+  },
+  {
+    t: 144.0,
+    ch: 7,
+    tag: "08 · DV-204K AGENTIC PIPELINE",
+    telemetry: "25K PAIRS (HDRT+LLVIP) · 204K QA  |  9-ROUND IR-CLIP + HARD NEGATIVES",
+    zh: "为解决 RGB-IR 指令微调数据稀缺，论文构建了基于 HDRT 与 LLVIP 的 DV-204K 数据集：用 IR-CLIP 迭代 9 轮打分，并刻意把低分候选保留在上下文里充当 hard negatives 来抑制幻觉，最终产出 204K 带模态标签的问答对。",
+    en: "To bridge the RGB–IR instruction data gap, DV-204K refines captions over 9 IR-CLIP rounds on 25K HDRT+LLVIP pairs—explicitly keeping low-scored candidates as hard negatives in context to yield 204K modality-tagged QAs.",
+  },
+  {
+    t: 164.0,
+    ch: 8,
+    tag: "09 · DV-500 BENCHMARK",
+    telemetry: "CLEAN 88.38% · DARK 86.57% · BLUR 82.57% · FOG 80.76%  |  FUSION 11/13",
+    zh: "在 500 对图像、13 类退化组成的 DV-500 基准上，同样微调的 LLaVA-1.5 在极暗和浓雾里把绿色垃圾桶与蓝黄渔船全部答错，而 DUALVISION 以单倍 N token 全面领跑开源与闭源基线。",
+    en: "On the 13-category DV-500 benchmark, finetuned LLaVA-1.5 misidentifies the green bins and blue-yellow boats under corruption, whereas DUALVISION leads both open- and closed-source baselines with just N tokens.",
+  },
+  {
+    t: 184.0,
+    ch: 9,
+    tag: "10 · DUALVISION",
+    telemetry: "N = 576 FUSED TOKENS  |  -75% ATTN COST  |  +0.7% PARAMS",
+    zh: "用极轻量的多尺度局部 cross-attention 让可见光与热红外在特征空间自然汇流——点击顶栏或下方「自测 / QUIZ」可以检验对核心机制的掌握。",
+    en: "Lightweight multi-scale localized cross-attention unites visible light and thermal radiation in feature space—open the Quiz to test the key mechanisms.",
+  },
+];
+
+export const LOCAL_XATTN_CODE = [
+  `# Sec. 3 Eq.(3)-(4): Multi-Scale Local xAttn`,
+  `Z = Z_rgb                     # [576, 1024]`,
+  `for r in [1, 2, 3]:           # 3×3 → 5×5 → 7×7`,
+  `    N_r = local_2d(Z_ir, r)   # spatial window`,
+  `    Q = LN(Z) @ W_Q           # RGB Query`,
+  `    K, V = N_r @ W_K, N_r @ W_V`,
+  `    α = softmax(Q @ K.T / sqrt(d_k))`,
+  `    Z = Z + (α @ V) @ W_O     # Residual skip`,
+  `    Z = Z + FFN(LN(Z))`,
+  `# 2N (1,152) → N (576) | -75% LLM attn cost`,
+];
+
+export const DV500_CURVES = {
+  levels: ["Orig", "Low", "Mod", "High", "Max"],
+  blur: {
+    label: "BLUR",
+    dualvision: [88.38, 84.77, 84.37, 82.36, 82.57],
+    rgbOnly: [82.52, 79.80, 75.00, 67.40, 63.00],
+    irOnly: [77.76, 77.76, 77.76, 77.76, 77.76],
+    opus4: [86.60, 67.00, 60.80, 60.00, 58.80],
+  },
+  darkness: {
+    label: "DARKNESS",
+    dualvision: [88.38, 88.38, 87.58, 87.58, 86.57],
+    rgbOnly: [82.52, 75.60, 74.80, 75.20, 71.40],
+    irOnly: [77.76, 77.76, 77.76, 77.76, 77.76],
+    opus4: [86.60, 83.60, 72.40, 64.60, 57.00],
+  },
+  fog: {
+    label: "FOG",
+    dualvision: [88.38, 87.98, 87.17, 84.97, 80.76],
+    rgbOnly: [82.52, 83.80, 82.20, 80.20, 68.60],
+    irOnly: [77.76, 77.76, 77.76, 77.76, 77.76],
+    opus4: [86.60, 74.20, 63.80, 59.20, 56.20],
+  },
+};
+
+// 3 Interactive Self-Check Quiz Questions grounded in arXiv:2604.18829
+export const QUIZ_QUESTIONS = [
+  {
+    id: "q1",
+    zh: {
+      q: "1. 为什么 DUALVISION 不直接把 RGB 与 IR 的 visual token 首尾拼接（2N = 1,152）送进 LLM？",
+      options: [
+        "A. 拼接会改变 CLIP ViT-L/14 的输入分辨率，导致无法前向传播",
+        "B. 序列翻倍使 LLM 自注意力复杂度暴涨至 O(4N²)，且稀释了 2D 空间对齐关系（Table D 中 0/13 胜出）",
+        "C. 红外图像本身无法用 CLIP 编码，必须单独走卷积网络",
+      ],
+      correct: 1,
+      explain: "解析（Sec. 3 & Table D）：Transformer 自注意力与序列长度呈平方关系，2N 拼接会带来 4 倍算力开销 O((2N)²)=O(4N²)，且丢掉了 RGB-IR 逐 patch 的空间对应归纳偏置，在 DV-500 融合消融中 0/13 胜出。",
+    },
+    en: {
+      q: "1. Why does DUALVISION avoid naïvely concatenating RGB and IR tokens (2N = 1,152) for the LLM?",
+      options: [
+        "A. Concatenation breaks CLIP ViT-L/14 input resolution",
+        "B. Doubling tokens quadruples LLM self-attention cost to O(4N²) and dilutes 2D spatial locality (0/13 wins in Table D)",
+        "C. Infrared images cannot be encoded by CLIP ViT-L/14",
+      ],
+      correct: 1,
+      explain: "Explanation (Sec. 3 & Table D): Self-attention scales quadratically with token length, so 2N concatenation incurs O(4N²) cost while losing local 2D inductive bias, winning 0/13 settings in Table D.",
+    },
+  },
+  {
+    id: "q2",
+    zh: {
+      q: "2. 在 DUALVISION 的 3 层局部 cross-attention（r ∈ {1, 2, 3}）中，RGB 与 IR 特征如何分工？",
+      options: [
+        "A. RGB token 充当 Query，正下方局部邻域 N_r(u) 的 IR token 充当 Key 和 Value，输出保持 N = 576",
+        "B. IR token 充当 Query，全局 RGB token 充当 Key 和 Value，输出扩展为 2N",
+        "C. 两路特征先做逐元素相加，再做全局自注意力",
+      ],
+      correct: 0,
+      explain: "解析（Sec. 3 Eq. 2–4 & Table 1）：以 Z^(0)=Z_RGB 为 Query、局部邻域 Z_IR[N_r(u)] 为 Key/Value，经 3 层半径递增（r=1→2→3）的残差融合后，序列长度严格保持 N=576，LLM 注意力算力降约 75%，仅增加 +0.7%（+0.05B）参数。",
+    },
+    en: {
+      q: "2. Inside DUALVISION's 3-layer localized cross-attention (r ∈ {1, 2, 3}), how are RGB and IR tokens assigned?",
+      options: [
+        "A. RGB tokens act as Queries attending to local IR neighborhoods N_r(u) as Keys/Values, keeping output length at N = 576",
+        "B. IR tokens act as Queries attending globally to RGB tokens, outputting 2N tokens",
+        "C. RGB and IR tokens are summed element-wise before global self-attention",
+      ],
+      correct: 0,
+      explain: "Explanation (Sec. 3 Eq. 2–4 & Table 1): Starting from Z^(0)=Z_RGB as Queries and local Z_IR[N_r(u)] as Keys/Values across r=1→2→3 keeps output length at N=576, cutting LLM attention cost by ~75% for only +0.7% params.",
+    },
+  },
+  {
+    id: "q3",
+    zh: {
+      q: "3. DV-204K 的 9 轮 agentic IR 标注与 degradation-aware training 各自有一个关键反直觉设计，正确的是？",
+      options: [
+        "A. 标注时直接丢弃低分描述；训练时只用清晰图片以防分布偏移",
+        "B. 标注时保留 IR-CLIP 低分候选作为上下文 hard negatives 抑制幻觉；训练时以 p_d = 0.25 随机退化 RGB 逼出自适应门控（Table B 13/13 全胜）",
+        "C. 标注时直接复用 RGB caption 替代红外描述；训练时同时对红外加浓雾",
+      ],
+      correct: 1,
+      explain: "解析（Sec. 3, Sec. 4.1 & Table B / Sec. C）：DV-204K 刻意保留低分候选作显式 hard negatives 来约束 LLM 迭代精修；而 p_d = 0.25 随机退化训练防止模型偷懒只看 RGB，在 Table B 全部 13 项完胜（严重模糊 +6.47%）。",
+    },
+    en: {
+      q: "3. Which pair of design choices is true for DV-204K captioning and degradation-aware training?",
+      options: [
+        "A. Discard low-scored captions; train only on clean images",
+        "B. Retain low-scored IR-CLIP candidates as hard negatives in context; stochastically corrupt RGB with p_d = 0.25 during training (13/13 wins in Table B)",
+        "C. Reuse RGB captions for IR images; add fog to IR inputs during training",
+      ],
+      correct: 1,
+      explain: "Explanation (Sec. 3, Sec. 4.1, Table B & Sec. C): Keeping low-scored candidates as hard negatives suppresses IR hallucinations, while p_d = 0.25 corruption prevents RGB-laziness and wins 13/13 settings in Table B (+6.47% on severe blur).",
+    },
+  },
+];
+
+export const COPY_BY_LOCALE = {
+  "zh-CN": {
+    eyebrow: "ARXIV:2604.18829 · DUALVISION 交互式原理演算",
+    gateSub: "不靠长段字幕——通过开场实时特征演算、3D 双光谱现场标注与 3 层电影原声，直接把原理演给你看",
+    gateBtn: "进入双光谱演算现场",
+    gateHint: "建议佩戴耳机 · 底部字幕默认关闭，可随时在顶栏切换",
+    autoplay: "播放",
+    pause: "暂停",
+    soundOn: "音效开",
+    soundOff: "静音",
+    ccOn: "字幕开",
+    ccOff: "字幕关",
+    quiz: "自测",
+    replay: "重播",
+    finaleSub: "RGB–Infrared Multimodal Large Language Models for Robust Visual Reasoning",
+    finaleMeta: "Abrar Majeedi · Zhiyuan Ruan · Ziyi Zhao · Hongcheng Wang · Jianglin Lu · Yin Li",
+    quizTitle: "DUALVISION 核心机制自测（3 题）",
+    quizClose: "关闭",
+  },
+  en: {
+    eyebrow: "ARXIV:2604.18829 · DUALVISION VISUAL COMPUTATION",
+    gateSub: "No subtitle wall — live DOM tensor computation, 3D-projected field annotations & 3-layer Web Audio score",
+    gateBtn: "Enter Dual-Spectrum Stage",
+    gateHint: "Best with headphones · Captions default OFF (toggle in top bar)",
+    autoplay: "Play",
+    pause: "Pause",
+    soundOn: "Sound On",
+    soundOff: "Muted",
+    ccOn: "CC ON",
+    ccOff: "CC OFF",
+    quiz: "QUIZ",
+    replay: "Replay",
+    finaleSub: "RGB–Infrared Multimodal Large Language Models for Robust Visual Reasoning",
+    finaleMeta: "Abrar Majeedi · Zhiyuan Ruan · Ziyi Zhao · Hongcheng Wang · Jianglin Lu · Yin Li",
+    quizTitle: "DUALVISION Mechanism Self-Check (3 Questions)",
+    quizClose: "Close",
+  },
+};

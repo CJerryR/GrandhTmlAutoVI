@@ -1,0 +1,10 @@
+# Dependencies & local OS files
+node_modules/
+**/node_modules/
+.DS_Store
+
+# Source archives (do not upload zip bundles to GitHub Pages)
+*.zip
+
+# Keep getok/dist/ tracked so GitHub Pages can serve GETok statically with zero build step
+!getok/dist/

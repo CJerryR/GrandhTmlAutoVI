@@ -1,0 +1,11 @@
+{
+  "name": "dualvision-scrollytelling",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 4188 --bind 127.0.0.1",
+    "start": "npm run dev",
+    "build": "node -e 'import fs from \"fs\"; import path from \"path\"; const walk=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(d,x.name)):x.name.endsWith(\".js\")?[path.join(d,x.name)]:[]); let bad=0; for(const f of walk(\"./src\")){const t=fs.readFileSync(f,\"utf8\"); const re=/smoothstep\\(\\s*([^,]+),\\s*([^,]+),/g; let m; while((m=re.exec(t))){const a=parseFloat(m[1]),b=parseFloat(m[2]); if((!Number.isNaN(a)&&!Number.isNaN(b)&&a>=b)||(m[1].includes(\"+\")&&m[2].includes(\"-\"))){console.error(\"BAD SMOOTHSTEP:\",f,m[0]);bad++;}}} if(bad)process.exit(1); await Promise.all([\"./src/lib/three.js\",\"./src/math.js\",\"./src/timeline.js\",\"./src/shaders/screenEffects.js\",\"./src/scenes/Act01NightStreet.js\",\"./src/scenes/Act05MicroXAttn.js\",\"./src/scenes/Act07DegGate.js\",\"./src/scenes/Act08AgenticFactory.js\",\"./src/audio/soundEngine.js\"].map(p=>import(p))); console.log(\"BUILD & GLSL AUDIT PASSED (0 errors)\");'"
+  }
+}

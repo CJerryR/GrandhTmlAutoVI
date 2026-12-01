@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rex-Omni — Detect Anything via Next Point Prediction</title>
+  <style>
+    :root {
+      --bg: #08090b;
+      --ink: #eef2f8;
+      --muted: #8b96a8;
+      --line: rgba(238, 242, 248, 0.13);
+      --orange: #ff6a1a;
+      --crimson: #ff2a4b;
+      --cyan: #00e5ff;
+      --green: #22c55e;
+      --gold: #fbbf24;
+      --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink); font-family: var(--sans);
+      -webkit-font-smoothing: antialiased; user-select: none;
+    }
+    #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 1; }
+
+    /* Top Timeline Scrub Bar */
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px;
+      background: rgba(255,255,255,0.06); z-index: 40; cursor: pointer;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--orange), var(--cyan));
+      box-shadow: 0 0 12px var(--orange);
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      position: fixed; top: 4px; left: 0; right: 0; height: 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px; z-index: 30;
+      background: linear-gradient(180deg, rgba(8,9,11,0.92) 0%, rgba(8,9,11,0) 100%);
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; }
+    .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 10px var(--orange); }
+    .brand a { color: var(--muted); text-decoration: none; border-bottom: 1px solid rgba(255,106,26,0.35); }
+    .brand a:hover { color: var(--orange); }
+
+    .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .ctrl-btn {
+      background: rgba(16,20,28,0.78); border: 1px solid var(--line); color: var(--ink);
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em;
+      padding: 5px 9px; border-radius: 6px; cursor: pointer; backdrop-filter: blur(8px);
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .ctrl-btn:hover { border-color: rgba(255,106,26,0.7); color: #fff; }
+    .ctrl-btn.active { border-color: var(--orange); background: rgba(255,106,26,0.2); color: #ff9f64; }
+    .timecode { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 86px; text-align: right; }
+
+    /* Minimal Top Quantitative Telemetry Pill (keeps gaze centered on 3D visual computation) */
+    .top-telemetry {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(10, 13, 19, 0.82);
+      border: 1px solid rgba(255, 106, 26, 0.42);
+      backdrop-filter: blur(10px);
+      font-family: var(--mono); font-size: 11.5px; color: #f3f6fb;
+      z-index: 22; pointer-events: none;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+      white-space: nowrap;
+    }
+    .top-telemetry .shot-badge {
+      color: var(--orange); font-weight: 700; letter-spacing: 0.1em;
+    }
+
+    /* Act I MotionHarness Live DOM Computation Overlay (0s -> 5.8s) */
+    #introOverlay {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(680px, 90vw);
+      background: rgba(9, 12, 18, 0.9);
+      border: 1px solid rgba(255, 106, 26, 0.45);
+      border-radius: 12px;
+      padding: 20px 24px;
+      backdrop-filter: blur(14px);
+      z-index: 19; pointer-events: none;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .intro-kicker {
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em;
+      color: var(--orange); margin-bottom: 8px;
+    }
+    .intro-prompt {
+      font-family: var(--mono); font-size: 18px; color: #fff; font-weight: 600;
+      margin-bottom: 14px; min-height: 26px;
+    }
+    .intro-prompt .cursor {
+      display: inline-block; width: 9px; height: 18px; background: var(--orange);
+      vertical-align: middle; margin-left: 3px; animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    .intro-tokens {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .tchip {
+      font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 5px;
+      background: rgba(30, 38, 52, 0.85); border: 1px solid rgba(238,242,248,0.16);
+      color: #cbd5e1; opacity: 0; transform: translateY(6px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .tchip.on { opacity: 1; transform: translateY(0); }
+    .tchip.hot { border-color: var(--orange); background: rgba(255,106,26,0.2); color: #ffb382; }
+    .tchip.cyan { border-color: var(--cyan); background: rgba(0,229,255,0.15); color: #9df6ff; }
+
+    .intro-heat {
+      display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px;
+      height: 16px; margin-top: 8px; opacity: 0; transition: opacity 0.3s;
+    }
+    .intro-heat.on { opacity: 1; }
+    .intro-heat span { border-radius: 2px; display: block; }
+    .intro-note {
+      font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+      margin-top: 8px; display: flex; justify-content: space-between;
+    }
+
+    /* Bottom-Center Subtitles — DEFAULT HIDDEN (`cc-hidden`), toggled via topbar button */
+    .subtitle-bar {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+      max-width: 740px; width: calc(100vw - 180px); min-width: 320px;
+      z-index: 18;
+      background: rgba(9, 11, 16, 0.86);
+      border: 1px solid rgba(238, 242, 248, 0.14);
+      border-radius: 10px;
+      padding: 11px 18px 9px;
+      backdrop-filter: blur(12px);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .subtitle-bar.cc-hidden {
+      opacity: 0 !important;
+      transform: translate(-50%, 14px);
+      visibility: hidden;
+    }
+    .shot-caption { font-size: 15.5px; line-height: 1.48; font-weight: 500; color: #f4f7fc; }
+    .shot-progress { margin-top: 7px; height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+    .shot-progress-fill { height: 100%; width: 0%; background: var(--orange); }
+
+    /* Right Chapter Rail */
+    #rail {
+      position: fixed; right: 16px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 6px; z-index: 24;
+    }
+    #rail button {
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      background: transparent; border: none; cursor: pointer; padding: 4px 2px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em;
+      color: rgba(238,242,248,0.42); transition: color 0.2s;
+    }
+    #rail button:hover { color: rgba(238,242,248,0.9); }
+    #rail button.on { color: var(--orange); font-weight: 700; }
+    #rail button i { width: 12px; height: 2px; background: rgba(238,242,248,0.24); transition: width 0.2s, background 0.2s; }
+    #rail button.on i { width: 22px; background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+
+    /* 3D->2D Projected Spatial Anchors */
+    #labels { position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+    .lbl {
+      position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 11px; font-weight: 600;
+      padding: 4px 9px; border-radius: 5px; background: rgba(8,10,14,0.86);
+      border: 1px solid rgba(255,106,26,0.65); color: #f6f8fc; white-space: nowrap;
+      will-change: transform, opacity; opacity: 0; backdrop-filter: blur(5px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .lbl.cyan { border-color: rgba(0,229,255,0.75); color: #a5f8ff; }
+    .lbl.crimson { border-color: rgba(255,42,75,0.8); color: #ff94a6; }
+    .lbl.gold { border-color: rgba(251,191,36,0.8); color: #fde68a; }
+    .lbl.green { border-color: rgba(34,197,94,0.8); color: #86efac; }
+    .lbl.purple { border-color: rgba(168,85,247,0.8); color: #d8b4fe; }
+
+    /* Finale Center Title + Quiz CTA */
+    #finaleOverlay {
+      position: fixed; left: 50%; top: 47%; transform: translate(-50%, -50%);
+      text-align: center; z-index: 16; pointer-events: none; opacity: 0;
+    }
+    #finaleOverlay h1 {
+      font-family: var(--mono); font-size: 54px; letter-spacing: 0.16em; font-weight: 800;
+      background: linear-gradient(90deg, #fff 0%, #ff8a47 50%, #00e5ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px;
+    }
+    #finaleOverlay p { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.1em; color: rgba(238,242,248,0.82); margin-bottom: 18px; }
+    #btnFinaleQuiz {
+      pointer-events: auto;
+      background: rgba(255, 106, 26, 0.22); border: 1px solid var(--orange);
+      color: #fff; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+      padding: 9px 20px; border-radius: 8px; cursor: pointer;
+    }
+    #btnFinaleQuiz:hover { background: rgba(255, 106, 26, 0.42); }
+
+    /* Interactive PaperSkill Self-Quiz Modal */
+    .quiz-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(4, 6, 10, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .quiz-backdrop.open { display: flex; }
+    .quiz-card {
+      width: min(680px, 95vw); max-height: 86vh; overflow-y: auto;
+      background: #0e121a; border: 1px solid rgba(255,106,26,0.45);
+      border-radius: 14px; padding: 22px 24px; color: var(--ink);
+      box-shadow: 0 24px 72px rgba(0,0,0,0.75);
+    }
+    .quiz-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px;
+    }
+    .quiz-head h3 { font-size: 16px; font-weight: 700; color: #fff; }
+    .quiz-close {
+      background: transparent; border: 1px solid var(--line); color: var(--muted);
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; font-family: var(--mono); font-size: 11px;
+    }
+    .quiz-q { margin-bottom: 18px; }
+    .quiz-q-title { font-size: 14px; font-weight: 600; margin-bottom: 9px; line-height: 1.5; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 7px; }
+    .quiz-opt {
+      text-align: left; background: rgba(22, 28, 40, 0.85); border: 1px solid var(--line);
+      color: #dbe3ef; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; line-height: 1.45; transition: border-color 0.18s, background 0.18s;
+    }
+    .quiz-opt:hover { border-color: rgba(255,106,26,0.6); }
+    .quiz-opt.correct { border-color: var(--green); background: rgba(34,197,94,0.16); color: #bbf7d0; }
+    .quiz-opt.wrong { border-color: var(--crimson); background: rgba(255,42,75,0.16); color: #fecdd3; }
+    .quiz-feedback {
+      margin-top: 8px; font-size: 12.5px; line-height: 1.55; padding: 8px 11px;
+      border-radius: 6px; background: rgba(0,229,255,0.08); border-left: 3px solid var(--cyan);
+      color: #d6f7ff; display: none;
+    }
+    .quiz-feedback.show { display: block; }
+
+    @media (max-width: 820px) {
+      #rail button span { display: none; }
+      .top-telemetry { font-size: 10px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div class="progress-track" id="progressTrack" title="Click to scrub timeline">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <strong>REX-OMNI 3B</strong>
+      <a href="https://arxiv.org/abs/2510.12798" target="_blank" rel="noopener">arXiv:2510.12798</a>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" id="btnAutoplay">PLAY 3:00</button>
+      <button class="ctrl-btn" id="btnAudio">MUSIC: OFF</button>
+      <button class="ctrl-btn" id="btnCC">字幕: 关</button>
+      <button class="ctrl-btn" id="btnQuiz">自测 / QUIZ</button>
+      <button class="ctrl-btn" id="btnLocale">中文 / EN</button>
+      <button class="ctrl-btn" id="btnReplay">REPLAY</button>
+      <span class="timecode" id="timecode">0:00 / 3:00</span>
+    </div>
+  </header>
+
+  <div class="top-telemetry" id="topTelemetry">
+    <span class="shot-badge" id="topShotBadge">S01 / 28</span>
+    <span id="topTelemetryText">输入拆解 · Prompt → Token ID → 坐标空间</span>
+  </div>
+
+  <!-- Act I Live DOM Computation Overlay -->
+  <section id="introOverlay" aria-hidden="true">
+    <div class="intro-kicker" id="introKicker">TO MODEL · QWEN2.5-VL-3B INPUT PIPELINE</div>
+    <div class="intro-prompt"><span id="introTyped"></span><span class="cursor"></span></div>
+    <div class="intro-tokens" id="introTokens"></div>
+    <div class="intro-heat" id="introHeat"></div>
+    <div class="intro-note">
+      <span id="introNoteLeft">16-dim coord embedding preview</span>
+      <span id="introNoteRight">15 atomic tokens → 4 special tokens</span>
+    </div>
+  </section>
+
+  <div id="labels" aria-hidden="true"></div>
+
+  <div id="finaleOverlay" aria-hidden="true">
+    <h1>REX-OMNI</h1>
+    <p id="finaleSub">以「预测下一个点」统一通用视觉感知 · 3B MLLM · IDEA</p>
+    <button id="btnFinaleQuiz">开始 3 题原理自测 / TAKE QUIZ</button>
+  </div>
+
+  <!-- Subtitles DEFAULT OFF (`cc-hidden`), toggled via topbar button -->
+  <section class="subtitle-bar cc-hidden" id="subtitleBar">
+    <div class="shot-caption" id="shotCaption"></div>
+    <div class="shot-progress"><div class="shot-progress-fill" id="shotProgressFill"></div></div>
+  </section>
+
+  <!-- Interactive Self-Quiz Modal -->
+  <div class="quiz-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizHeading">
+    <div class="quiz-card">
+      <div class="quiz-head">
+        <h3 id="quizHeading">Rex-Omni 核心机制自测（3 题）</h3>
+        <button class="quiz-close" id="btnQuizClose">ESC / CLOSE</button>
+      </div>
+      <div id="quizBody"></div>
+    </div>
+  </div>
+
+  <nav id="rail" aria-label="Chapters"></nav>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

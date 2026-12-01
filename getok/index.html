@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GETok — Grounding Everything in Tokens</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- MotionHarness-Style Diegetic DOM Computation Stage (Prompt -> 36-Tok -> Embedding Heatmap) -->
+    <div id="diegetic-stage" class="diegetic-stage" aria-hidden="true"></div>
+
+    <!-- 3D -> 2D Projected Diegetic Labels (Attached directly to 3D objects!) -->
+    <div id="projected-layer" aria-hidden="true"></div>
+
+    <!-- Minimal Top Cinema Header -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <span class="pulse-dot"></span>
+        <a
+          id="paper-badge"
+          class="paper-badge"
+          href="https://arxiv.org/abs/2512.10554"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ARXIV:2512.10554 · GETOK
+        </a>
+        <span id="time-readout" class="time-readout">00:00 / 02:40</span>
+      </div>
+      <div class="controls-cluster">
+        <button id="btn-autoplay" class="ctrl-btn primary" type="button">播放</button>
+        <button id="btn-sound" class="ctrl-btn" type="button">静音</button>
+        <button id="btn-cc" class="ctrl-btn" type="button">字幕关</button>
+        <button id="btn-quiz" class="ctrl-btn" type="button">自测</button>
+        <button id="btn-lang" class="ctrl-btn" type="button">EN</button>
+      </div>
+    </header>
+
+    <!-- Ch 06 Climax: 10 Offset & Delete Runes Dock -->
+    <div id="rune-dock" class="rune-dock" aria-hidden="true"></div>
+
+    <!-- Ch 11 Omni-Task Badge Strip -->
+    <div id="omni-strip" class="omni-strip" aria-hidden="true">
+      <span class="omni-pill">REC</span>
+      <span class="omni-pill">RES</span>
+      <span class="omni-pill">gRES</span>
+      <span class="omni-pill">CAPTION</span>
+      <span class="omni-pill">POINTING</span>
+      <span class="omni-pill">DRIVING</span>
+    </div>
+
+    <!-- Optional Bottom Subtitle Bar (OFF by default so 100% focus stays on visual computation!) -->
+    <section id="subtitle-bar" class="subtitle-bar cc-hidden" aria-live="polite">
+      <div id="subtitle-text" class="subtitle-text"></div>
+      <div id="subtitle-formula" class="subtitle-formula"></div>
+    </section>
+
+    <!-- Finale 3-Question Self-Check Quiz Modal -->
+    <aside id="quiz-modal" class="quiz-modal" hidden>
+      <div class="quiz-card">
+        <div class="quiz-head">
+          <h2 id="quiz-title" class="quiz-title">核心机制自测（3 题）</h2>
+          <button id="btn-quiz-close" class="ctrl-btn" type="button">返回动画</button>
+        </div>
+        <div id="quiz-body" class="quiz-body"></div>
+      </div>
+    </aside>
+
+    <!-- Hover-Expandable 12-Chapter Rail -->
+    <nav id="chapter-rail" class="chapter-rail" aria-label="Chapters"></nav>
+
+    <!-- Compact Bottom-Left Telemetry HUD -->
+    <section id="hud-panel" class="hud-panel">
+      <div id="hud-stage" class="hud-stage">I · 1D 序列化瓶颈</div>
+      <div class="hud-grid">
+        <div class="hud-cell">
+          <span id="hud-m1k" class="hud-k">3-BOX VALID</span>
+          <span id="hud-m1v" class="hud-v accent">48.3%</span>
+        </div>
+        <div class="hud-cell">
+          <span id="hud-m2k" class="hud-k">TOKENS</span>
+          <span id="hud-m2v" class="hud-v">36 TOK</span>
+        </div>
+        <div class="hud-cell">
+          <span id="hud-m3k" class="hud-k">DIGIT FLIP</span>
+          <span id="hud-m3v" class="hud-v">+600 PX</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Timeline Scrubber -->
+    <footer class="bottom-bar">
+      <div id="scroll-hint" class="scroll-hint">滚轮浏览 · 空格播放/暂停 · 右侧 12 幕直达</div>
+      <div id="scrubber-track" class="scrubber-track" role="slider" aria-label="Timeline">
+        <div id="scrubber-fill" class="scrubber-fill"></div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

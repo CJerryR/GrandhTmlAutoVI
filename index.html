@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paper Cinema — 交互式论文原理演算展厅</title>
+    <meta
+      name="description"
+      content="三篇前沿多模态视觉论文的 WebGL/GLSL 实时交互式原理演算展厅：DUALVISION、GETok、Rex-Omni。"
+    />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23090c14'/><circle cx='16' cy='16' r='8' fill='none' stroke='%2300e5ff' stroke-width='2.5'/><circle cx='16' cy='16' r='3' fill='%23ff6a1a'/></svg>" />
+    <style>
+      :root {
+        --bg: #06080d;
+        --bg-elev: rgba(13, 17, 26, 0.82);
+        --bg-card: rgba(14, 19, 30, 0.78);
+        --ink: #eef2f8;
+        --muted: #93a0b8;
+        --dim: #647087;
+        --line: rgba(238, 242, 248, 0.11);
+        --line-strong: rgba(238, 242, 248, 0.22);
+        --cyan: #00e5ff;
+        --amber: #ff8a2b;
+        --orange: #ff6a1a;
+        --violet: #a78bfa;
+        --emerald: #34d399;
+        --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      /* Ambient lab grid + radial glow */
+      .bg-grid {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(ellipse 70% 50% at 20% 0%, rgba(0, 229, 255, 0.10), transparent 60%),
+          radial-gradient(ellipse 65% 45% at 85% 10%, rgba(255, 106, 26, 0.10), transparent 60%),
+          radial-gradient(ellipse 60% 50% at 50% 100%, rgba(167, 139, 250, 0.08), transparent 60%),
+          linear-gradient(rgba(238, 242, 248, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(238, 242, 248, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      }
+
+      .page-wrap {
+        position: relative;
+        z-index: 1;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 24px 72px;
+      }
+
+      /* Top Navigation */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--mono);
+        font-size: 13px;
+        letter-spacing: 0.08em;
+      }
+
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--cyan), var(--orange));
+        box-shadow: 0 0 14px rgba(0, 229, 255, 0.65);
+      }
+
+      .brand-sub {
+        color: var(--muted);
+        font-size: 11.5px;
+        padding-left: 10px;
+        border-left: 1px solid var(--line);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pill-btn {
+        background: rgba(18, 24, 36, 0.85);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.05em;
+        padding: 7px 13px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s, transform 0.15s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pill-btn:hover {
+        border-color: rgba(0, 229, 255, 0.55);
+        background: rgba(24, 33, 50, 0.95);
+        transform: translateY(-1px);
+      }
+
+      /* Hero */
+      .hero {
+        padding: 52px 0 36px;
+        display: grid;
+        grid-template-columns: 1.35fr 0.85fr;
+        gap: 32px;
+        align-items: end;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(0, 229, 255, 0.08);
+        border: 1px solid rgba(0, 229, 255, 0.28);
+        margin-bottom: 18px;
+      }
+
+      .hero h1 {
+        font-size: clamp(30px, 4.4vw, 48px);
+        line-height: 1.15;
+        font-weight: 780;
+        letter-spacing: -0.02em;
+        margin-bottom: 16px;
+        background: linear-gradient(110deg, #ffffff 10%, #cdefff 55%, #ffb684 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero-desc {
+        font-size: 15.5px;
+        line-height: 1.68;
+        color: var(--muted);
+        max-width: 660px;
+      }
+
+      .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .stat-box {
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+        backdrop-filter: blur(10px);
+      }
+
+      .stat-val {
+        font-family: var(--mono);
+        font-size: 20px;
+        font-weight: 700;
+        color: #fff;
+        margin-bottom: 3px;
+      }
+
+      .stat-lbl {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* Section Header */
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 12px 0 22px;
+        flex-wrap: wrap;
+      }
+
+      .section-title {
+        font-family: var(--mono);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .section-title::before {
+        content: "";
+        width: 18px;
+        height: 2px;
+        background: var(--cyan);
+        border-radius: 2px;
+      }
+
+      .hint-strip {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--dim);
+      }
+
+      /* 3-Card Showcase Grid */
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+      }
+
+      .paper-card {
+        position: relative;
+        background: var(--bg-card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        backdrop-filter: blur(14px);
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .paper-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--accent, var(--cyan));
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, var(--accent, var(--cyan)) 35%, transparent);
+      }
+
+      /* Procedural Visual Thumbnail Stage */
+      .card-visual {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        background: #080b12;
+        border-bottom: 1px solid var(--line);
+        overflow: hidden;
+        cursor: pointer;
+      }
+
+      .card-visual svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .visual-badge-row {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .tag-chip {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(6, 9, 15, 0.82);
+        border: 1px solid rgba(238, 242, 248, 0.16);
+        color: #eef2f8;
+        backdrop-filter: blur(8px);
+      }
+
+      .tag-chip.accent {
+        border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+        color: var(--accent);
+      }
+
+      .play-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, rgba(6, 8, 13, 0.12), rgba(6, 8, 13, 0.52));
+        opacity: 0;
+        transition: opacity 0.22s ease;
+      }
+
+      .card-visual:hover .play-overlay {
+        opacity: 1;
+      }
+
+      .play-circle {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: rgba(8, 12, 20, 0.88);
+        border: 1px solid var(--accent);
+        color: #fff;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      }
+
+      /* Card Body */
+      .card-body {
+        padding: 20px 20px 22px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+
+      .card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .arxiv-link {
+        color: var(--accent);
+        text-decoration: none;
+        border-bottom: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+      }
+
+      .arxiv-link:hover {
+        opacity: 0.85;
+      }
+
+      .card-title {
+        font-size: 20px;
+        font-weight: 740;
+        letter-spacing: -0.01em;
+        color: #fff;
+        margin-bottom: 4px;
+      }
+
+      .card-subtitle {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-bottom: 12px;
+        line-height: 1.45;
+      }
+
+      .card-desc {
+        font-size: 13.5px;
+        line-height: 1.62;
+        color: #cbd5e1;
+        margin-bottom: 16px;
+        flex: 1;
+      }
+
+      .metrics-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 18px;
+      }
+
+      .metric-pill {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid var(--line);
+        color: #dbe4f3;
+      }
+
+      .card-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 620;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+        border: 1px solid transparent;
+      }
+
+      .btn-primary {
+        background: color-mix(in srgb, var(--accent) 22%, rgba(12, 16, 24, 0.92));
+        border-color: color-mix(in srgb, var(--accent) 75%, transparent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: color-mix(in srgb, var(--accent) 34%, rgba(12, 16, 24, 0.92));
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: rgba(20, 26, 38, 0.86);
+        border-color: var(--line-strong);
+        color: #dbe4f3;
+      }
+
+      .btn-secondary:hover {
+        border-color: #fff;
+        color: #fff;
+        transform: translateY(-1px);
+      }
+
+      /* Viewer Guide Footer */
+      .guide-strip {
+        margin-top: 34px;
+        padding: 18px 22px;
+        border-radius: 14px;
+        background: var(--bg-elev);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .guide-items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .guide-items span strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .footer-note {
+        margin-top: 28px;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--dim);
+      }
+
+      /* Live Theater Modal (Single lazy-loaded iframe) */
+      .theater-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(3, 5, 9, 0.88);
+        backdrop-filter: blur(12px);
+        display: none;
+        flex-direction: column;
+        padding: 14px;
+      }
+
+      .theater-backdrop.open {
+        display: flex;
+      }
+
+      .theater-shell {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #070a10;
+        border: 1px solid var(--line-strong);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      }
+
+      .theater-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        background: rgba(11, 15, 24, 0.96);
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+
+      .theater-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .theater-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--cyan);
+        flex-shrink: 0;
+      }
+
+      .theater-title {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .theater-tabs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tab-btn {
+        background: rgba(20, 27, 40, 0.8);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+
+      .tab-btn:hover {
+        color: #fff;
+        border-color: var(--line-strong);
+      }
+
+      .tab-btn.active {
+        color: #fff;
+        border-color: var(--cyan);
+        background: rgba(0, 229, 255, 0.16);
+      }
+
+      .theater-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .theater-frame-wrap {
+        position: relative;
+        flex: 1;
+        background: #05070b;
+      }
+
+      .theater-frame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+
+      .theater-loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--mono);
+        font-size: 12.5px;
+        color: var(--muted);
+        pointer-events: none;
+        transition: opacity 0.25s;
+      }
+
+      .theater-loading.hidden {
+        opacity: 0;
+      }
+
+      /* Subtle animations for SVG thumbnails */
+      @keyframes scanMove {
+        0%, 100% { transform: translateX(0px); }
+        50% { transform: translateX(180px); }
+      }
+      @keyframes pulseNode {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      .anim-scan {
+        animation: scanMove 4.6s ease-in-out infinite;
+      }
+      .anim-pulse {
+        animation: pulseNode 2.6s ease-in-out infinite;
+      }
+
+      @media (max-width: 1020px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding-top: 36px;
+        }
+        .cards-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 700px) {
+        .cards-grid {
+          grid-template-columns: 1fr;
+        }
+        .brand-sub {
+          display: none;
+        }
+        .theater-backdrop {
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <div class="page-wrap">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <strong>PAPER CINEMA</strong>
+          <span class="brand-sub" data-i18n="brandSub">WebGL 交互式论文原理演算展厅</span>
+        </div>
+        <div class="nav-actions">
+          <button class="pill-btn" id="btnLang" type="button">EN</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow">INTERACTIVE VISUAL COMPUTATION · 3 PAPERS</div>
+          <h1 data-i18n="heroTitle">把顶会论文做成可交互的 3D 原理演示片</h1>
+          <p class="hero-desc" data-i18n="heroDesc">
+            不靠长篇文字或静态幻灯片——每篇论文均由 Three.js / GLSL 实时渲染、3D→2D 空间现场标注与三层程序化 Web Audio 配乐驱动。点击下方任意卡片即可在页内剧场即时预览，或直接进入全屏沉浸播放。
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-val">3 Films</div>
+            <div class="stat-lbl" data-i18n="stat1">完整自动播放交互片</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">08:55</div>
+            <div class="stat-lbl" data-i18n="stat2">总演算时长 · 支持拖拽跳幕</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">WebGL + Audio</div>
+            <div class="stat-lbl" data-i18n="stat3">纯前端静态零后端运行</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">ZH / EN + Quiz</div>
+            <div class="stat-lbl" data-i18n="stat4">内置双语切换与 3 题自测</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <div class="section-title" data-i18n="galleryTitle">EXHIBITION GALLERY · 选择论文开始体验</div>
+        <div class="hint-strip" data-i18n="shortcutHint">快捷键：按 1 / 2 / 3 快速打开剧场预览 · Esc 关闭</div>
+      </div>
+
+      <main class="cards-grid" id="cardsGrid"></main>
+
+      <section class="guide-strip">
+        <div class="guide-items" id="guideItems"></div>
+      </section>
+
+      <footer class="footer-note" data-i18n="footerNote">
+        Built for GitHub Pages · Pure Static WebGL / GLSL / Web Audio · No External CDN Required
+      </footer>
+    </div>
+
+    <!-- Single-Instance Lazy Live Preview Theater -->
+    <div class="theater-backdrop" id="theaterModal" role="dialog" aria-modal="true" aria-labelledby="theaterTitle">
+      <div class="theater-shell">
+        <div class="theater-bar">
+          <div class="theater-left">
+            <span class="theater-dot" id="theaterDot"></span>
+            <span class="theater-title" id="theaterTitle">PREVIEW</span>
+            <div class="theater-tabs" id="theaterTabs"></div>
+          </div>
+          <div class="theater-right">
+            <a class="pill-btn" id="btnTheaterFullscreen" href="#" target="_blank" rel="noopener noreferrer" data-i18n="openFullTab">新标签全屏打开 ↗</a>
+            <button class="pill-btn" id="btnTheaterClose" type="button" data-i18n="closeTheater">关闭预览 (ESC)</button>
+          </div>
+        </div>
+        <div class="theater-frame-wrap">
+          <div class="theater-loading" id="theaterLoading" data-i18n="loadingScene">正在初始化 WebGL 演算舞台…</div>
+          <iframe
+            id="theaterFrame"
+            class="theater-frame"
+            title="Interactive Paper Preview"
+            allow="autoplay; fullscreen"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const PAPERS = [
+        {
+          id: "dualvision",
+          key: "1",
+          title: "DUALVISION",
+          arxiv: "arXiv:2604.18829",
+          arxivUrl: "https://arxiv.org/abs/2604.18829",
+          entryUrl: "./dualvision/index.html",
+          accent: "#00e5ff",
+          duration: "03:15",
+          structure: { zh: "10 幕 · 双光谱演算", en: "10 Acts · Dual-Spectrum" },
+          subtitle: {
+            zh: "RGB-红外双光谱多模态大模型的鲁棒视觉推理",
+            en: "RGB-Infrared Multimodal LLMs for Robust Visual Reasoning",
+          },
+          desc: {
+            zh: "从深夜 0.97 浓雾街景切入，以 3D 晶体体素与微距局部交叉注意力拆解 2N→N 坍缩机制，呈现退化感知门控与 DV-204K 闭环数据工厂。",
+            en: "Starts in a 0.97-fog night street, unpacking 24×24 voxel lattices, macro local cross-attention (2N→N), degradation-aware gating, and the DV-204K loop.",
+          },
+          metrics: ["Clean 88.38%", "Dark 86.57%", "Fog 80.76%", "Attn -75%", "Params +0.7%"],
+          svg: `
+            <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="dvBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#07131c"/>
+                  <stop offset="100%" stop-color="#140c0a"/>
+                </linearGradient>
+                <linearGradient id="dvBeam" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ff8a2b" stop-opacity="0"/>
+                  <stop offset="50%" stop-color="#ff8a2b" stop-opacity="0.7"/>
+                  <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <rect width="480" height="300" fill="url(#dvBg)"/>
+              <!-- Perspective RGB lattice -->
+              <g stroke="#00e5ff" stroke-opacity="0.28" fill="none">
+                <polygon points="90,92 240,56 390,92 240,128"/>
+                <line x1="140" y1="80" x2="290" y2="116"/>
+                <line x1="190" y1="68" x2="340" y2="104"/>
+                <line x1="140" y1="104" x2="290" y2="68"/>
+                <line x1="190" y1="116" x2="340" y2="80"/>
+              </g>
+              <!-- Perspective IR lattice -->
+              <g stroke="#ff8a2b" stroke-opacity="0.42" fill="none">
+                <polygon points="90,192 240,156 390,192 240,228"/>
+                <line x1="140" y1="180" x2="290" y2="216"/>
+                <line x1="190" y1="168" x2="340" y2="204"/>
+                <line x1="140" y1="204" x2="290" y2="168"/>
+                <line x1="190" y1="216" x2="340" y2="180"/>
+              </g>
+              <!-- Local Cross-Attention Cone -->
+              <polygon points="240,92 192,192 288,192" fill="#00e5ff" fill-opacity="0.14" stroke="#00e5ff" stroke-opacity="0.65" stroke-dasharray="4 3"/>
+              <circle cx="240" cy="92" r="7" fill="#00e5ff" class="anim-pulse"/>
+              <circle cx="218" cy="192" r="5" fill="#ff8a2b"/>
+              <circle cx="240" cy="192" r="6" fill="#ffd166" class="anim-pulse"/>
+              <circle cx="262" cy="192" r="5" fill="#ff8a2b"/>
+              <!-- Thermal scan plane -->
+              <g class="anim-scan">
+                <rect x="130" y="34" width="38" height="232" fill="url(#dvBeam)"/>
+                <line x1="149" y1="34" x2="149" y2="266" stroke="#ff9f43" stroke-width="1.6" stroke-opacity="0.85"/>
+              </g>
+              <text x="24" y="276" fill="#7dd3fc" font-family="monospace" font-size="11" opacity="0.8">RGB + IR 24×24 VOXEL · 2N → N COLLAPSE</text>
+            </svg>
+          `,
+        },
+        {
+          id: "getok",
+          key: "2",
+          title: "GETok",
+          arxiv: "arXiv:2512.10554",
+          arxivUrl: "https://arxiv.org/abs/2512.10554",
+          entryUrl: "./getok/dist/index.html",
+          accent: "#a78bfa",
+          duration: "02:40",
+          structure: { zh: "12 幕 36 拍 · 2D 词表", en: "12 Ch · 36 Beats · 2D Vocab" },
+          subtitle: {
+            zh: "以原生 2D 空间词表统一多模态指代与定位",
+            en: "Grounding Everything in Tokens for Multimodal LLMs",
+          },
+          desc: {
+            zh: "直击 1D 坐标序列化的拓扑断裂，可视化 32×32 原生 2D 网格词表、10 枚 <OFF>/<DELETE> 亚网格精修符文，以及低熵 2D 地形上的 GRPO 强化学习。",
+            en: "Exposes 1D coordinate collapse, visualizing the 32×32 native 2D grid vocabulary, 10 <OFF>/<DELETE> refinement tokens, and smooth-terrain GRPO.",
+          },
+          metrics: ["RES 72.7 (+4.5%)", "REC@0.8 74.4%", "1,034 Tokens", "gRES 69.0"],
+          svg: `
+            <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gtBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0b0918"/>
+                  <stop offset="100%" stop-color="#08151d"/>
+                </linearGradient>
+              </defs>
+              <rect width="480" height="300" fill="url(#gtBg)"/>
+              <!-- 2D Grid Lattice -->
+              <g stroke="#a78bfa" stroke-opacity="0.22" stroke-width="1">
+                <line x1="90" y1="54" x2="390" y2="54"/>
+                <line x1="90" y1="88" x2="390" y2="88"/>
+                <line x1="90" y1="122" x2="390" y2="122"/>
+                <line x1="90" y1="156" x2="390" y2="156"/>
+                <line x1="90" y1="190" x2="390" y2="190"/>
+                <line x1="90" y1="224" x2="390" y2="224"/>
+                <line x1="120" y1="42" x2="120" y2="238"/>
+                <line x1="165" y1="42" x2="165" y2="238"/>
+                <line x1="210" y1="42" x2="210" y2="238"/>
+                <line x1="255" y1="42" x2="255" y2="238"/>
+                <line x1="300" y1="42" x2="300" y2="238"/>
+                <line x1="345" y1="42" x2="345" y2="238"/>
+              </g>
+              <!-- Activated 2D Grid Tokens -->
+              <g fill="#a78bfa" fill-opacity="0.28" stroke="#c4b5fd" stroke-width="1.2">
+                <rect x="165" y="88" width="45" height="34" rx="4"/>
+                <rect x="210" y="88" width="45" height="34" rx="4"/>
+                <rect x="255" y="122" width="45" height="34" rx="4"/>
+                <rect x="210" y="122" width="45" height="34" rx="4" fill="#22d3ee" fill-opacity="0.34" stroke="#22d3ee"/>
+                <rect x="165" y="156" width="45" height="34" rx="4"/>
+              </g>
+              <!-- Sub-grid Offset Vector -->
+              <line x1="232" y1="139" x2="262" y2="112" stroke="#34d399" stroke-width="2.2" class="anim-pulse"/>
+              <circle cx="262" cy="112" r="5" fill="#34d399" class="anim-pulse"/>
+              <!-- Deleted Noise Token -->
+              <rect x="300" y="156" width="45" height="34" rx="4" fill="#ff2a4b" fill-opacity="0.16" stroke="#ff2a4b" stroke-dasharray="4 3"/>
+              <line x1="312" y1="164" x2="333" y2="182" stroke="#ff2a4b" stroke-width="1.8"/>
+              <line x1="333" y1="164" x2="312" y2="182" stroke="#ff2a4b" stroke-width="1.8"/>
+              <text x="24" y="276" fill="#c4b5fd" font-family="monospace" font-size="11" opacity="0.85">32×32 GRID + 10 &lt;OFF&gt;/&lt;DEL&gt; · GRPO</text>
+            </svg>
+          `,
+        },
+        {
+          id: "rex-omni",
+          key: "3",
+          title: "Rex-Omni 3B",
+          arxiv: "arXiv:2510.12798",
+          arxivUrl: "https://arxiv.org/abs/2510.12798",
+          entryUrl: "./rex-omni/index.html",
+          accent: "#ff6a1a",
+          duration: "03:00",
+          structure: { zh: "28 镜 · 帧同步测绘台", en: "28 Shots · Photogrammetry Desk" },
+          subtitle: {
+            zh: "以「预测下一个点」统一通用视觉感知",
+            en: "Detect Anything via Next Point Prediction",
+          },
+          desc: {
+            zh: "在 1000×1000 精密光学测绘台上展开 28 镜紧凑推演：从千位坐标印章、22M 造数工厂，到 SFT 撤轨崩坏与 GRPO 八路玻璃试样除鬼净化。",
+            en: "28 tightly synchronized shots on a 1000×1000 optical desk: 1,000 coordinate tokens, 22M data engines, SFT dense collapse, and 8-rollout GRPO purge.",
+          },
+          metrics: ["7.6 tok/box", "Dense200 +18.2", "Repeat 15.3%→0.1%", "COCO 72.0"],
+          svg: `
+            <svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="rxBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#130b08"/>
+                  <stop offset="100%" stop-color="#090d14"/>
+                </linearGradient>
+              </defs>
+              <rect width="480" height="300" fill="url(#rxBg)"/>
+              <!-- 1000x1000 Optical Desk Frame -->
+              <rect x="64" y="42" width="352" height="206" rx="8" fill="none" stroke="#ff6a1a" stroke-opacity="0.35" stroke-width="1.2"/>
+              <!-- Ruler ticks -->
+              <g stroke="#ff6a1a" stroke-opacity="0.45">
+                <line x1="120" y1="42" x2="120" y2="50"/><line x1="180" y1="42" x2="180" y2="50"/>
+                <line x1="240" y1="42" x2="240" y2="52"/><line x1="300" y1="42" x2="300" y2="50"/>
+                <line x1="360" y1="42" x2="360" y2="50"/>
+              </g>
+              <!-- Target Detection Boxes -->
+              <rect x="108" y="88" width="112" height="96" rx="4" fill="#ff6a1a" fill-opacity="0.10" stroke="#ff6a1a" stroke-width="2"/>
+              <rect x="256" y="76" width="118" height="122" rx="4" fill="#00e5ff" fill-opacity="0.08" stroke="#00e5ff" stroke-width="1.6" stroke-dasharray="5 3"/>
+              <!-- Corner Point Tokens -->
+              <circle cx="108" cy="88" r="5" fill="#ff6a1a" class="anim-pulse"/>
+              <circle cx="220" cy="184" r="5" fill="#ff6a1a" class="anim-pulse"/>
+              <circle cx="256" cy="76" r="4.5" fill="#00e5ff"/>
+              <circle cx="374" cy="198" r="4.5" fill="#00e5ff"/>
+              <!-- Crosshair -->
+              <line x1="164" y1="68" x2="164" y2="204" stroke="#ff6a1a" stroke-opacity="0.35" stroke-dasharray="3 3"/>
+              <line x1="84" y1="136" x2="244" y2="136" stroke="#ff6a1a" stroke-opacity="0.35" stroke-dasharray="3 3"/>
+              <text x="114" y="106" fill="#ffb382" font-family="monospace" font-size="10">&lt;120&gt;&lt;420&gt;</text>
+              <text x="262" y="94" fill="#9df6ff" font-family="monospace" font-size="10">GRPO G=8</text>
+              <text x="24" y="276" fill="#ffb382" font-family="monospace" font-size="11" opacity="0.85">0–999 COORD TOKENS · NEXT POINT PREDICTION</text>
+            </svg>
+          `,
+        },
+      ];
+
+      const UI_COPY = {
+        zh: {
+          brandSub: "WebGL 交互式论文原理演算展厅",
+          eyebrow: "INTERACTIVE VISUAL COMPUTATION · 3 PAPERS",
+          heroTitle: "把顶会论文做成可交互的 3D 原理演示片",
+          heroDesc:
+            "不靠长篇文字或静态幻灯片——每篇论文均由 Three.js / GLSL 实时渲染、3D→2D 空间现场标注与三层程序化 Web Audio 配乐驱动。点击下方任意卡片即可在页内剧场即时预览，或直接进入全屏沉浸播放。",
+          stat1: "完整自动播放交互片",
+          stat2: "总演算时长 · 支持拖拽跳幕",
+          stat3: "纯前端静态零后端运行",
+          stat4: "内置双语切换与 3 题自测",
+          galleryTitle: "EXHIBITION GALLERY · 选择论文开始体验",
+          shortcutHint: "快捷键：按 1 / 2 / 3 快速打开剧场预览 · Esc 关闭",
+          btnPreview: "页内剧场预览",
+          btnLaunch: "全屏沉浸进入 ↗",
+          hoverPlay: "▶ 点击打开交互预览",
+          openFullTab: "新标签全屏打开 ↗",
+          closeTheater: "关闭预览 (ESC)",
+          loadingScene: "正在初始化 WebGL 演算舞台…",
+          footerNote: "Built for GitHub Pages · Pure Static WebGL / GLSL / Web Audio · No External CDN Required",
+          guide: [
+            "<strong>🎧 建议佩戴耳机</strong>：三部作品均内置三层程序化 Web Audio 配乐",
+            "<strong>⌨️ 自由控制</strong>：支持空格播放/暂停、滚轮或进度条拖拽、右侧章节直达",
+            "<strong>🌐 双语 & 自测</strong>：顶栏随时切换中英文、开关底部字幕并参与 3 题机制自测",
+          ],
+        },
+        en: {
+          brandSub: "Interactive WebGL Paper Explainer Gallery",
+          eyebrow: "INTERACTIVE VISUAL COMPUTATION · 3 PAPERS",
+          heroTitle: "Interactive 3D Visual Explainers for Vision Papers",
+          heroDesc:
+            "No walls of text or static slide decks—each paper runs live in Three.js / GLSL with 3D-to-2D spatial callouts and a 3-layer procedural Web Audio score. Preview any film inline in the theater or launch fullscreen.",
+          stat1: "Auto-playing interactive films",
+          stat2: "Total runtime · scrubbable timeline",
+          stat3: "100% static client-side WebGL",
+          stat4: "Built-in ZH/EN toggle & 3-Q quiz",
+          galleryTitle: "EXHIBITION GALLERY · SELECT A PAPER",
+          shortcutHint: "Shortcuts: Press 1 / 2 / 3 to open Theater Preview · Esc to close",
+          btnPreview: "Live Preview",
+          btnLaunch: "Fullscreen ↗",
+          hoverPlay: "▶ Open Live Preview",
+          openFullTab: "Open Fullscreen ↗",
+          closeTheater: "Close (ESC)",
+          loadingScene: "Initializing WebGL stage…",
+          footerNote: "Built for GitHub Pages · Pure Static WebGL / GLSL / Web Audio · No External CDN Required",
+          guide: [
+            "<strong>🎧 Headphones Recommended</strong>: 3-layer procedural Web Audio score in every film",
+            "<strong>⌨️ Full Control</strong>: Space to play/pause, scroll or drag scrubber, jump via chapter rail",
+            "<strong>🌐 Bilingual & Quiz</strong>: Toggle ZH/EN, subtitles, and 3-question self-check in top bar",
+          ],
+        },
+      };
+
+      let lang = "zh";
+      let activePaperId = null;
+
+      const cardsGrid = document.getElementById("cardsGrid");
+      const guideItems = document.getElementById("guideItems");
+      const btnLang = document.getElementById("btnLang");
+      const theaterModal = document.getElementById("theaterModal");
+      const theaterTitle = document.getElementById("theaterTitle");
+      const theaterDot = document.getElementById("theaterDot");
+      const theaterTabs = document.getElementById("theaterTabs");
+      const theaterFrame = document.getElementById("theaterFrame");
+      const theaterLoading = document.getElementById("theaterLoading");
+      const btnTheaterFullscreen = document.getElementById("btnTheaterFullscreen");
+      const btnTheaterClose = document.getElementById("btnTheaterClose");
+
+      function renderUI() {
+        const copy = UI_COPY[lang];
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        btnLang.textContent = lang === "zh" ? "EN" : "中文";
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (copy[k]) el.textContent = copy[k];
+        });
+
+        guideItems.innerHTML = copy.guide.map((html) => `<span>${html}</span>`).join("");
+
+        cardsGrid.innerHTML = PAPERS.map(
+          (p) => `
+          <article class="paper-card" style="--accent:${p.accent}">
+            <div class="card-visual" data-preview="${p.id}" role="button" tabindex="0" aria-label="${p.title}">
+              ${p.svg}
+              <div class="visual-badge-row">
+                <span class="tag-chip accent">${p.duration}</span>
+                <span class="tag-chip">${p.structure[lang]}</span>
+              </div>
+              <div class="play-overlay">
+                <span class="play-circle">${copy.hoverPlay}</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <span>#${p.key} · WEBGL / GLSL</span>
+                <a class="arxiv-link" href="${p.arxivUrl}" target="_blank" rel="noopener noreferrer">${p.arxiv} ↗</a>
+              </div>
+              <h2 class="card-title">${p.title}</h2>
+              <div class="card-subtitle">${p.subtitle[lang]}</div>
+              <p class="card-desc">${p.desc[lang]}</p>
+              <div class="metrics-row">
+                ${p.metrics.map((m) => `<span class="metric-pill">${m}</span>`).join("")}
+              </div>
+              <div class="card-actions">
+                <button class="btn-primary" type="button" data-preview="${p.id}">${copy.btnPreview}</button>
+                <a class="btn-secondary" href="${p.entryUrl}" target="_blank" rel="noopener noreferrer">${copy.btnLaunch}</a>
+              </div>
+            </div>
+          </article>
+        `
+        ).join("");
+
+        cardsGrid.querySelectorAll("[data-preview]").forEach((el) => {
+          el.addEventListener("click", () => openTheater(el.getAttribute("data-preview")));
+          if (el.getAttribute("role") === "button") {
+            el.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openTheater(el.getAttribute("data-preview"));
+              }
+            });
+          }
+        });
+
+        renderTheaterTabs();
+      }
+
+      function renderTheaterTabs() {
+        theaterTabs.innerHTML = PAPERS.map(
+          (p) =>
+            `<button type="button" class="tab-btn ${p.id === activePaperId ? "active" : ""}" data-switch="${p.id}">${p.title}</button>`
+        ).join("");
+        theaterTabs.querySelectorAll("[data-switch]").forEach((btn) => {
+          btn.addEventListener("click", () => openTheater(btn.getAttribute("data-switch")));
+        });
+      }
+
+      function openTheater(paperId) {
+        const paper = PAPERS.find((p) => p.id === paperId);
+        if (!paper) return;
+        activePaperId = paper.id;
+        theaterTitle.textContent = `${paper.title} · ${paper.arxiv}`;
+        theaterDot.style.background = paper.accent;
+        theaterDot.style.boxShadow = `0 0 10px ${paper.accent}`;
+        btnTheaterFullscreen.href = paper.entryUrl;
+        theaterLoading.classList.remove("hidden");
+        theaterFrame.src = paper.entryUrl;
+        theaterModal.classList.add("open");
+        document.body.style.overflow = "hidden";
+        renderTheaterTabs();
+      }
+
+      function closeTheater() {
+        if (!theaterModal.classList.contains("open")) return;
+        theaterModal.classList.remove("open");
+        theaterFrame.src = "about:blank";
+        activePaperId = null;
+        document.body.style.overflow = "";
+      }
+
+      theaterFrame.addEventListener("load", () => {
+        if (theaterFrame.src && !theaterFrame.src.endsWith("about:blank")) {
+          theaterLoading.classList.add("hidden");
+        }
+      });
+
+      btnTheaterClose.addEventListener("click", closeTheater);
+      theaterModal.addEventListener("click", (e) => {
+        if (e.target === theaterModal) closeTheater();
+      });
+
+      btnLang.addEventListener("click", () => {
+        lang = lang === "zh" ? "en" : "zh";
+        renderUI();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeTheater();
+          return;
+        }
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        const found = PAPERS.find((p) => p.key === e.key);
+        if (found) openTheater(found.id);
+      });
+
+      renderUI();
+    </script>
+  </body>
+</html>

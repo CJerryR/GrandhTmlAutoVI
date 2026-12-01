@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DUALVISION — Interactive Visual Computation Explainer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <!-- Interactive Draggable Progress Scrubber -->
+    <div class="scrubber-hit" id="scrubberHit" title="Click or drag to scrub timeline">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Fullscreen fixed 3D WebGL stage -->
+    <div class="stage">
+      <canvas id="gl"></canvas>
+      <div class="labels-host" id="labelsHost" aria-hidden="true"></div>
+    </div>
+
+    <!-- Act 01 MotionHarness-style DOM Visual Computation Overlay -->
+    <section class="dom-intro-host" id="domIntroHost" aria-hidden="true"></section>
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>DUALVISION</span>
+        <small>arXiv:2604.18829</small>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn" id="btnAutoplay">播放</button>
+        <button class="ctrl-btn" id="btnSound">静音</button>
+        <button class="ctrl-btn" id="btnCC">字幕关</button>
+        <button class="ctrl-btn" id="btnLocale">EN</button>
+        <button class="ctrl-btn accent" id="btnQuiz">自测</button>
+        <button class="ctrl-btn" id="btnReplay">重播</button>
+      </div>
+    </header>
+
+    <!-- Top Minimal Quantitative Formula / Metric Telemetry Strip -->
+    <div class="telemetry-bar" id="telemetryBar"></div>
+
+    <!-- Act 06 Live Code Typewriter -->
+    <aside class="code-panel" id="codePanel" aria-hidden="true">
+      <div class="code-head">
+        <span class="dot"></span>
+        <span>dualvision ▸ local_xattn.py</span>
+      </div>
+      <ol id="codeLines"></ol>
+    </aside>
+
+    <!-- Right 10-Act Chapter Rail -->
+    <nav class="chapter-rail" id="chapterRail" aria-label="Chapters"></nav>
+
+    <!-- Optional Bottom Subtitle Bar (DEFAULT OFF via .cc-hidden!) -->
+    <div class="subtitle-bar cc-hidden" id="subtitleBar">
+      <div class="subtitle-tag" id="subtitleTag"></div>
+      <div class="subtitle-line" id="subtitleLine"></div>
+    </div>
+
+    <!-- Bottom-Left Minimal Timecode HUD -->
+    <div class="hud-status" id="hudStatus"></div>
+
+    <!-- Act 10 Finale Summary -->
+    <section class="finale-card" id="finaleCard">
+      <div class="finale-logo">DUALVISION</div>
+      <p class="finale-sub" id="finaleSub"></p>
+      <p class="finale-meta" id="finaleMeta"></p>
+      <div class="finale-stats">
+        <span>Clean 88.38%</span>
+        <span>Dark 86.57%</span>
+        <span>Blur 82.57%</span>
+        <span>Fog 80.76%</span>
+        <span>Attn Cost -75%</span>
+        <span>Params +0.7%</span>
+      </div>
+      <button class="finale-quiz-btn" id="btnFinaleQuiz">开始 3 题核心机制自测 · QUIZ</button>
+    </section>
+
+    <!-- Interactive 3-Question Self-Check Quiz Modal -->
+    <div class="quiz-modal hidden" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+      <div class="quiz-card">
+        <div class="quiz-head">
+          <h2 id="quizTitle">DUALVISION 核心机制自测（3 题）</h2>
+          <button class="ctrl-btn" id="btnQuizClose">关闭</button>
+        </div>
+        <div class="quiz-body" id="quizBody"></div>
+        <div class="quiz-feedback" id="quizFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Entry Gate -->
+    <div class="entry-gate" id="entryGate">
+      <div class="gate-eyebrow" id="gateEyebrow">ARXIV:2604.18829 · DUALVISION 交互式原理演算</div>
+      <div class="gate-title">DUALVISION</div>
+      <p class="gate-sub" id="gateSub">
+        不靠长段字幕——通过开场实时特征演算、3D 双光谱现场标注与 3 层电影原声，直接把原理演给你看
+      </p>
+      <button class="gate-btn" id="gateBtn">进入双光谱演算现场</button>
+      <div class="gate-hint" id="gateHint">建议佩戴耳机 · 底部字幕默认关闭，可随时在顶栏切换</div>
+    </div>
+
+    <!-- 2200vh Scroll Runway -->
+    <div class="scroll-track" id="scrollTrack"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

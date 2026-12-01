@@ -1,0 +1,12 @@
+{
+  "name": "rex-omni-scrollytelling",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rex-Omni (arXiv:2510.12798) — MotionHarness-Grade 28-Shot Interactive WebGL Paper Explainer",
+  "scripts": {
+    "dev": "python3 -m http.server 5175 --bind 127.0.0.1",
+    "serve": "python3 -m http.server 5175 --bind 127.0.0.1",
+    "build": "rm -rf dist && mkdir -p dist && for f in $(find src -name '*.js'); do node --check \"$f\" || exit 1; done && node -e \"import('./src/math.js').then(m=>import('./src/timeline.js').then(t=>import('./src/audio/soundEngine.js').then(a=>{if(t.SHOTS.length!==28||t.QUIZ_DATA.length!==3)process.exit(1);console.log('BUILD_VERIFIED · shots:',t.SHOTS.length,'quiz:',t.QUIZ_DATA.length,'whips:',t.WHIP_PAN_TIMES.length,'impacts:',t.IMPACT_EVENTS.length,'sound:',typeof a.RexSoundEngine);}))) \" && cp -R index.html src vendor dist/"
+  }
+}
