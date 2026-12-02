@@ -1,0 +1,182 @@
+{
+  "paperId": "dualvision",
+  "arxivId": "arXiv:2604.18829",
+  "title": {
+    "zh": "DUALVISION: RGB-红外双光谱多模态视觉推理",
+    "en": "DUALVISION: RGB-Infrared Multimodal Visual Reasoning"
+  },
+  "totalDuration": 195.0,
+  "fps": 60,
+  "beats": [
+    {
+      "id": "dv_01",
+      "title": { "zh": "真实输入与退化演算", "en": "Input & RGB Corruption" },
+      "chapter": "01 · INPUT",
+      "t0": 0.0,
+      "t1": 26.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "RGB-ONLY ACC: 82.52% -> 71.40% (DARK) -> 63.00% (BLUR) | FOG 0.97",
+      "caption": {
+        "zh": "在清晰夜街下纯 RGB 模型准确率达 82.52%，但光照压暗或卷入 0.97 浓雾后可见光剧烈散射，准确率断崖式跌至 63.00%。",
+        "en": "On a clean night street RGB-only scores 82.52%, yet darkness and 0.97 fog scatter visible light and plunge accuracy to 63.00%."
+      },
+      "visualAction": "A live DOM token computation overlay fades into a dark 3D night street scene where thick 0.97 fog rolls across visible-light pedestrians and roadside bins, dimming visibility sharply.",
+      "keyframes": [6.5, 14.5, 22.0],
+      "gate": null
+    },
+    {
+      "id": "dv_02",
+      "title": { "zh": "长波红外穿透与边界", "en": "LWIR Penetration & Ceiling" },
+      "chapter": "02 · LWIR",
+      "t0": 26.0,
+      "t1": 42.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "LWIR FOG ATTENUATION ≈ 0% · IR-ONLY CAP: 77.76% (COLOR LOST)",
+      "caption": {
+        "zh": "长波红外无视黑夜与浓雾勾勒出全部行人热源，但在绿色垃圾桶处丢掉了颜色与外观纹理，单红外精度锁死在 77.76%。",
+        "en": "Long-wave infrared cuts through fog to outline every warm pedestrian, yet strips color from the green roadside bin, capping IR-only accuracy at 77.76%."
+      },
+      "visualAction": "An amber thermal scan plane sweeps left-to-right across the foggy street, illuminating bright orange heat silhouettes of four pedestrians and a cyclist while rendering the green roadside bin as flat gray.",
+      "keyframes": [29.0, 36.5],
+      "gate": null
+    },
+    {
+      "id": "dv_03",
+      "title": { "zh": "双路 24×24 空间对齐编码", "en": "Dual 24×24 Registered Tokens" },
+      "chapter": "03 · VOXEL",
+      "t0": 42.0,
+      "t1": 58.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "Z_RGB, Z_IR ∈ R^(576×1024) | 24×24 SPATIALLY REGISTERED GRID",
+      "caption": {
+        "zh": "两路 336×336 输入经冻结 CLIP ViT-L/14 编码为上下两层严格对齐的 24×24 特征网格，在每个坐标 (u,v) 一一对应。",
+        "en": "Both 336×336 streams pass through frozen CLIP ViT-L/14 into two stacked, spatially registered 24×24 patch lattices aligned at every (u,v)."
+      },
+      "visualAction": "Two parallel 24x24 crystalline voxel grids—cyan RGB above and warm amber IR below—separate vertically in 3D space with vertical alignment rays linking matching (u,v) coordinates.",
+      "keyframes": [46.0, 54.0],
+      "gate": null
+    },
+    {
+      "id": "dv_04",
+      "title": { "zh": "相加干扰与 O(4N²) 拼接墙", "en": "Addition Noise & O(4N²) Concat Wall" },
+      "chapter": "04 · OVERHEAD",
+      "t0": 58.0,
+      "t1": 78.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "HOLD",
+      "telemetry": "ADD WINS: 1/13 · CONCAT 2N=1,152 -> O(4N²) SELF-ATTN (0/13 WINS)",
+      "caption": {
+        "zh": "逐元素相加会把浓雾白噪混进红外热源（1/13 胜）；而首尾拼接成 2N=1,152 使 LLM 注意力矩阵面积暴涨 4 倍达 O(4N²)。",
+        "en": "Element-wise addition mixes fog noise into IR (1/13 wins), while 2N=1,152 concatenation quadruples LLM self-attention cost to O(4N²) with 0/13 wins."
+      },
+      "visualAction": "Noisy white static floods the merged grid during naive addition, then a 2N concatenated attention matrix expands to four times its original square area glowing crimson.",
+      "keyframes": [62.0, 71.0],
+      "gate": null
+    },
+    {
+      "id": "dv_05",
+      "title": { "zh": "局部交叉注意力机制 Eq.(3)", "en": "Localized Cross-Attention Eq.(3)" },
+      "chapter": "05 · xATTN",
+      "t0": 78.0,
+      "t1": 102.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "q_u = z_u^RGB W_Q · K_u,V_u = Z_IR[N_r(u)] · z̃_u = z_u^RGB + (α_u V_u)W_O",
+      "caption": {
+        "zh": "被雾蒙住的 RGB token 只向正下方局部红外邻域 N_r(u) 发起 cross-attention，通过 softmax 聚焦热源并经残差注入原特征。",
+        "en": "A fogged RGB query attends only to the local IR neighborhood N_r(u) directly underneath, injecting sharp thermal cues back via a residual connection."
+      },
+      "visualAction": "The camera zooms to macro view on a single cyan RGB query cube casting a translucent attention cone straight down onto a local 3x3 cluster of glowing amber IR cubes, pulsing softmax weights upward.",
+      "keyframes": [84.0, 95.0],
+      "gate": null
+    },
+    {
+      "id": "dv_06",
+      "title": { "zh": "多尺度扩张与 2N→N 坍缩", "en": "Multi-Scale r∈{1,2,3} & 2N→N Collapse" },
+      "chapter": "06 · COLLAPSE",
+      "t0": 102.0,
+      "t1": 126.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "FAST",
+      "telemetry": "r = 1(3×3) -> 2(5×5) -> 3(7×7) · TOKENS 1,152 -> 576 (-75% ATTN, +0.7% PARAMS)",
+      "caption": {
+        "zh": "三层局部注意力半径从 r=1 扩到 r=3，随后 1,152 个双路 token 坍缩回单路 N=576，注意力算力直降 75%，新增参数仅 0.7%。",
+        "en": "Three sequential blocks expand the local radius from r=1 to r=3 before collapsing 1,152 tokens into N=576, cutting LLM attention by 75% for +0.7% params."
+      },
+      "visualAction": "Concentric 3x3, 5x5, and 7x7 attention cones expand across the dual lattice alongside a live code panel, then the entire lower IR grid compresses upward into the single N=576 fused plane.",
+      "keyframes": [108.0, 118.5],
+      "gate": null
+    },
+    {
+      "id": "dv_07",
+      "title": { "zh": "退化感知训练门控", "en": "Degradation-Aware Training Gate" },
+      "chapter": "07 · DEG-GATE",
+      "t0": 126.0,
+      "t1": 144.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "p_d = 0.25 (BLUR / DARK / FOG) · TABLE B: 13/13 WINS (+6.47% BLUR)",
+      "caption": {
+        "zh": "训练时以 p_d=0.25 随机对 RGB 施加模糊、暗光或浓雾，防止模型偷懒只依赖 RGB，逼出动态跨模态门控并在 Table B 13/13 全胜。",
+        "en": "Corrupting 25% of training RGB inputs prevents RGB-laziness, forging an adaptive spectral gate that sweeps Table B 13/13 (+6.47% on blur)."
+      },
+      "visualAction": "A 3D dual-channel spectral gate tilts dynamically as simulated blur, darkness, and fog waves hit the RGB input pipe, shifting flux smoothly toward the amber thermal bypass channel.",
+      "keyframes": [132.0, 140.0],
+      "gate": null
+    },
+    {
+      "id": "dv_08",
+      "title": { "zh": "DV-204K 9 轮闭环数据工厂", "en": "DV-204K 9-Round Agentic Factory" },
+      "chapter": "08 · DV-204K",
+      "t0": 144.0,
+      "t1": 164.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "BUILD",
+      "telemetry": "25K PAIRS (HDRT+LLVIP) · 204K QA · 9-ROUND IR-CLIP + HARD NEGATIVES",
+      "caption": {
+        "zh": "基于 HDRT 与 LLVIP 构建 DV-204K：经 IR-CLIP 迭代 9 轮打分并刻意保留低分候选作 hard negatives 抑制幻觉，产出 204K 问答对。",
+        "en": "DV-204K refines captions over 9 IR-CLIP rounds on 25K pairs, explicitly retaining low-scored candidates as hard negatives to produce 204K QAs."
+      },
+      "visualAction": "Data tokens circulate through a glowing 9-stage orbital refinement factory where red low-scored hard-negative nodes feed back into the scoring ring to filter hallucinations.",
+      "keyframes": [150.0, 159.0],
+      "gate": null
+    },
+    {
+      "id": "dv_09",
+      "title": { "zh": "DV-500 实测基准压测", "en": "DV-500 Benchmark Showdown" },
+      "chapter": "09 · DV-500",
+      "t0": 164.0,
+      "t1": 184.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "HOLD",
+      "telemetry": "CLEAN 88.38% · DARK 86.57% · BLUR 82.57% · FOG 80.76% | 11/13 WINS",
+      "caption": {
+        "zh": "在 500 对图像、13 类退化的 DV-500 基准上，DUALVISION 以单倍 N token 在暗光、模糊与浓雾压测下全面领跑开源与闭源基线。",
+        "en": "Across 500 pairs and 13 corruption settings on DV-500, DUALVISION leads both open and closed baselines using only N tokens."
+      },
+      "visualAction": "Three 3D robustness curves for Blur, Darkness, and Fog rise on stage showing DUALVISION holding above 80% across severity levels while RGB-only and closed-source baselines plunge below 63%.",
+      "keyframes": [170.0, 179.0],
+      "gate": null
+    },
+    {
+      "id": "dv_10",
+      "title": { "zh": "总结收束", "en": "DUALVISION Finale" },
+      "chapter": "10 · FINALE",
+      "t0": 184.0,
+      "t1": 195.0,
+      "sceneId": "dualvision_stage",
+      "pacing": "HOLD",
+      "telemetry": "N = 576 FUSED TOKENS · -75% ATTN COST · +0.7% PARAMS",
+      "caption": {
+        "zh": "用极轻量的多尺度局部 cross-attention 让可见光与热红外在特征空间自然汇流，实现全天候鲁棒多模态推理。",
+        "en": "Lightweight multi-scale localized cross-attention unites visible light and thermal radiation in feature space for all-weather reasoning."
+      },
+      "visualAction": "The 3D scene settles into a calm dark backdrop as the DUALVISION summary card and six core metric badges fade cleanly into the center of the frame.",
+      "keyframes": [188.0, 193.0],
+      "gate": null
+    }
+  ]
+}

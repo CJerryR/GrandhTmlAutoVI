@@ -1,0 +1,224 @@
+{
+  "paperId": "rex-omni",
+  "arxivId": "arXiv:2510.12798",
+  "title": {
+    "zh": "Rex-Omni: 以「预测下一个点」统一视觉感知",
+    "en": "Rex-Omni: Detect Anything via Next Point Prediction"
+  },
+  "totalDuration": 180.0,
+  "fps": 60,
+  "beats": [
+    {
+      "id": "beat_01",
+      "title": { "zh": "定位与语义的割裂", "en": "The Detection-Language Gap" },
+      "chapter": "01 · THE GAP",
+      "t0": 0.0,
+      "t1": 18.0,
+      "sceneId": "stage01_gap",
+      "pacing": "BUILD",
+      "telemetry": "Grounding DINO (all 8 apples) vs Standard MLLM (drifting red boxes)",
+      "caption": {
+        "zh": "面对装满红绿苹果的桌面图，开放词表检测器把八颗全框了出来；而常规 MLLM 虽听懂只要红苹果，预测框却在目标周围漂移脱靶。",
+        "en": "On a desk of red and green apples, open-set detectors box all eight apples; conventional MLLMs understand the red constraint yet their boxes drift off target."
+      },
+      "visualAction": "On a dark blueprint desk showing 3 red and 5 green apples, cyan bounding boxes first snap around all 8 apples simultaneously, then fade out as 3 crimson boxes appear over only the red apples and oscillate off-center around each fruit.",
+      "keyframes": [4.5, 9.0, 15.0],
+      "gate": null
+    },
+    {
+      "id": "beat_02",
+      "title": { "zh": "交叉熵的几何盲区", "en": "Geometry-Blind Cross-Entropy" },
+      "chapter": "01 · THE GAP",
+      "t0": 18.0,
+      "t1": 25.0,
+      "sceneId": "stage01_ce_loss",
+      "pacing": "HOLD",
+      "telemetry": "CE(<33>, <32>) = Full Penalty · CE(<100>, <1000>) = 1 Token Err",
+      "caption": {
+        "zh": "根源在于交叉熵对几何完全无感：真值 <33> 偏 1 格预测成 <32> 会吃满额惩罚，而 <100> 错成 <1000> 飞出半屏却只算错了一个 token。",
+        "en": "Cross-entropy is geometry-blind: a 1-bin slip from <33> to <32> incurs full loss, while <100> to <1000> counts as just one wrong token."
+      },
+      "visualAction": "Two glowing 3D holographic bars rise from the floor: on the left, a tall crimson bar towers above nearly overlapping green and red wireframes, while on the right a short amber bar sits above a wildly oversized yellow box.",
+      "keyframes": [19.5, 22.8],
+      "gate": null
+    },
+    {
+      "id": "beat_03",
+      "title": { "zh": "1000 坐标词表与 15→4 压缩关卡", "en": "1000 Coord Tokens & 15→4 Compression Gate" },
+      "chapter": "02 · 1000 COORDS",
+      "t0": 25.0,
+      "t1": 38.0,
+      "sceneId": "stage02_tokens",
+      "pacing": "BUILD",
+      "telemetry": "Qwen2.5-VL-3B · 15 atomic digit tokens -> 4 special tokens <x0><y0><x1><y1> (+0 Params)",
+      "caption": {
+        "zh": "Rex-Omni 复用词表末尾 1,000 位作为相对坐标 <0>–<999>，把原本 15 个零散数字和分隔符直接压缩成 4 个专用坐标 token。",
+        "en": "Rex-Omni repurposes the last 1,000 vocab slots as relative coordinates <0>–<999>, collapsing 15 atomic digit tokens into 4 dedicated coordinate tokens."
+      },
+      "visualAction": "Fifteen floating crimson 3D cubes spiral inward through a spinning cyan magnetic ring and coalesce into four bright orange holographic coordinate slabs arranged horizontally in the center.",
+      "keyframes": [27.5, 32.0, 36.2],
+      "gate": {
+        "type": "click_or_drag_compress",
+        "triggerP": 0.25,
+        "prompt": {
+          "zh": "点击画面中的青色磁力环（或拖动滑块）将 15 个原子数字 token 压缩为 4 个专用坐标 token",
+          "en": "Click the cyan magnetic ring to collapse the 15 atomic digit tokens into 4 coordinate tokens"
+        },
+        "autoDemoDuration": 5.0
+      }
+    },
+    {
+      "id": "beat_04",
+      "title": { "zh": "20× 序列提速与统一坐标平面", "en": "20× Shorter Output & 1000×1000 Plane" },
+      "chapter": "02 · 1000 COORDS",
+      "t0": 38.0,
+      "t1": 50.0,
+      "sceneId": "stage02_plane",
+      "pacing": "FAST",
+      "telemetry": "COCO 7.6 vs 148.8 tok/box · 1000×1000 Relative Grid (x0 ascending)",
+      "caption": {
+        "zh": "在 COCO 上单框仅需 7.6 个 token，比 SEED1.5-VL 缩短近二十倍；全图统一映射到 1000×1000 相对坐标盘，按 x0 升序输出。",
+        "en": "On COCO, Rex-Omni averages 7.6 tokens per box versus 148.8 for SEED1.5-VL, mapping every image onto a 1000×1000 relative grid sorted by x0."
+      },
+      "visualAction": "A long crimson 3D horizontal bar stretches across the top while a tiny cyan bar finishes immediately below it; the bars then clear to reveal a tilted glowing orange-accented 1000x1000 coordinate grid with a vertical scanline.",
+      "keyframes": [41.5, 47.0],
+      "gate": null
+    },
+    {
+      "id": "beat_05",
+      "title": { "zh": "指点定位与视觉提示", "en": "Pointing & Visual Prompting" },
+      "chapter": "03 · NEXT POINT",
+      "t0": 50.0,
+      "t1": 63.0,
+      "sceneId": "stage03_point_vp",
+      "pacing": "BUILD",
+      "telemetry": "COCO Pointing 80.5 F1 · Visual Prompt <12><412><339><568> in text",
+      "caption": {
+        "zh": "所有感知任务都归约为预测下一个点：一对 [x0, y0] 完成 GUI 点击；把示例框编成坐标 token 塞进文本即可零外挂找出全图同类。",
+        "en": "Every task reduces to next-point prediction: a single [x0, y0] handles GUI clicking, and encoding an example box into text matches all instances without an extra head."
+      },
+      "visualAction": "An orange laser beam fires from an upper-right holographic emitter onto three UI button rings on a desktop plate, then switches to a shelf of five coffee cups where one cyan reference box triggers orange boxes around the other four cups.",
+      "keyframes": [54.0, 60.5],
+      "gate": null
+    },
+    {
+      "id": "beat_06",
+      "title": { "zh": "弯曲 OCR 多边形与 17 关节姿态", "en": "Curved OCR Polygon & 17-Joint Pose" },
+      "chapter": "03 · NEXT POINT",
+      "t0": 63.0,
+      "t1": 77.0,
+      "sceneId": "stage03_ocr_pose",
+      "pacing": "BUILD",
+      "telemetry": "TotalText Curved OCR 56.6 F1 · AP10K Pose 30.1 vs X-Pose 17.0",
+      "caption": {
+        "zh": "连续输出多组顶点即可勾勒弯曲招牌轮廓（TotalText 56.6 F1）；用 JSON 依次吐出框与 17 个语义关节，直接完成跨物种姿态估计。",
+        "en": "Predicting sequential polygon vertices traces curved signs (56.6 F1 on TotalText), while JSON boxes plus 17 semantic keypoints handle human and animal pose."
+      },
+      "visualAction": "The orange laser traces a glowing purple closed polygon around a curved OPEN CAFE sign, then transitions to a runner silhouette where 17 cyan spherical joints and green skeleton segments illuminate sequentially.",
+      "keyframes": [67.5, 74.5],
+      "gate": null
+    },
+    {
+      "id": "beat_07",
+      "title": { "zh": "Grounding 与 Referring 数据引擎", "en": "Grounding & Referring Data Engines" },
+      "chapter": "04 · DATA ENGINES",
+      "t0": 77.0,
+      "t1": 91.0,
+      "sceneId": "stage04_grounding_ref",
+      "pacing": "BUILD",
+      "telemetry": "Grounding (3M: SpaCy -> DINO-X) · Referring (3M: Molmo Point + SAM Mask)",
+      "caption": {
+        "zh": "Grounding 引擎用 SpaCy 滤掉形容词避免 DINO-X 误标黄柠檬；Referring 引擎用 Molmo 指点结合 SAM 掩码，自动关联复杂指代框。",
+        "en": "The Grounding Engine strips modifiers with SpaCy so DINO-X avoids mislabeling yellow lemons; the Referring Engine pairs Molmo points with SAM masks to bind boxes."
+      },
+      "visualAction": "A vertical red razor line sweeps across six boxed yellow and green lemons turning the boxes from crimson to clean orange; the plate then switches to five standing figures where an orange pin drops onto the yellow-shirted person, lighting a cyan SAM mask and bounding box.",
+      "keyframes": [81.5, 88.5],
+      "gate": null
+    },
+    {
+      "id": "beat_08",
+      "title": { "zh": "Pointing 引擎与 22M Stage-1 SFT", "en": "Pointing Engine & 22M Stage-1 SFT" },
+      "chapter": "04 · DATA ENGINES",
+      "t0": 91.0,
+      "t1": 104.0,
+      "sceneId": "stage04_pointing_22m",
+      "pacing": "BUILD",
+      "telemetry": "Pointing (5M: Min-Area Rotated Rect Center) · Total 22M SFT (64×A100, 8d)",
+      "caption": {
+        "zh": "弯曲物体的普通外接框中心落在物体之外；Pointing 引擎取最小旋转外接矩形对角交点命中内部，最终汇聚 2,200 万样本完成 Stage-1 SFT。",
+        "en": "A naive box center falls outside curved objects, so the Pointing Engine uses the minimum-area rotated rectangle diagonal center before aggregating 22M images for Stage-1 SFT."
+      },
+      "visualAction": "Over a curved yellow banana, a red axis-aligned box with an outside center X fades as a tilted green minimum-area rectangle rotates into alignment with yellow diagonals crossing on a glowing green dot inside the banana, followed by a spinning orange 22M ring.",
+      "keyframes": [95.5, 101.5],
+      "gate": null
+    },
+    {
+      "id": "beat_09",
+      "title": { "zh": "SFT 密集失控：复读与吞屏巨框", "en": "SFT Collapse: Duplicates & Giant Boxes" },
+      "chapter": "05 · SFT COLLAPSE",
+      "t0": 104.0,
+      "t1": 130.0,
+      "sceneId": "stage05_sft_collapse",
+      "pacing": "HOLD",
+      "telemetry": "VisDrone Duplicates 15.3% · Dense200 >95%-Area Giant Box 20.5% (F1@0.5: 60.2)",
+      "caption": {
+        "zh": "撤掉训练时的 Teacher Forcing 真值导轨后，SFT 在 60 辆小车的密集航拍图上暴露两大顽疾：15.3% 连续复读重影与 20.5% 吞屏巨框。",
+        "en": "Without the teacher-forcing rail at inference on a 60-car lot, SFT suffers two severe failures: 15.3% duplicate coordinate loops and 20.5% >95%-area giant boxes."
+      },
+      "visualAction": "Over an aerial 60-car parking lot, a golden horizontal rail drops off screen, followed by 16 jittering red duplicate boxes piling onto one car and then a pulsing red-striped warning rectangle slamming over 95% of the entire lot with camera tilt and glitch scanlines.",
+      "keyframes": [109.0, 120.5, 126.5],
+      "gate": null
+    },
+    {
+      "id": "beat_10",
+      "title": { "zh": "GRPO 八路采样几何纠偏", "en": "GRPO 8-Rollout Geometry Purge" },
+      "chapter": "06 · GRPO PURGE",
+      "t0": 130.0,
+      "t1": 157.0,
+      "sceneId": "stage06_grpo_purge",
+      "pacing": "FAST",
+      "telemetry": "66K GRPO (G=8, 24h) · Dup 15.3%->0.1% · Giant 20.5%->3.5% · Dense200 60.2->78.4",
+      "caption": {
+        "zh": "仅用 66K 样本做 8 路自主采样 GRPO：几何奖励立刻判负并清零复读与巨框轨，Dense200 F1@0.5 从 60.2 跃升至 78.4。",
+        "en": "Using just 66K samples for 8-rollout GRPO, geometry rewards purge duplicate and giant-box trajectories, lifting Dense200 F1@0.5 from 60.2 to 78.4."
+      },
+      "visualAction": "Eight translucent glass detection planes fan out in depth along Z; a glowing cyan vertical reward plane sweeps front-to-back shattering five crimson defective layers into curl-noise particles, then the winning cyan layer merges onto the parking lot locking 60 crisp car boxes.",
+      "keyframes": [133.5, 141.0, 147.0, 154.0],
+      "gate": null
+    },
+    {
+      "id": "beat_11",
+      "title": { "zh": "消融真相与自回归耗时代价", "en": "Ablation Insight & Latency Trade-Off" },
+      "chapter": "07 · ABLATION",
+      "t0": 157.0,
+      "t1": 170.0,
+      "sceneId": "stage07_ablation",
+      "pacing": "HOLD",
+      "telemetry": "Table 15 Matched mIoU +0.5 (63.0->63.5) · Sec 6.2: <30 boxes <2s, 410+ >16s",
+      "caption": {
+        "zh": "框数匹配样本上 GRPO 仅涨 +0.5，证明 SFT 给定位底子而 GRPO 补行为自律；同时自回归耗时随框数线性增长，410+ 框超 16 秒。",
+        "en": "On count-matched samples GRPO adds only +0.5 mIoU, proving SFT provides precision while GRPO enforces discipline; sequentially decoding 410+ boxes takes over 16s."
+      },
+      "visualAction": "On the left, concentric golden lens rings spin around nearly overlapping orange SFT and cyan GRPO wireframes; on the right, a 3D golden latency line chart rises linearly across four glowing spherical data nodes.",
+      "keyframes": [160.5, 167.0],
+      "gate": null
+    },
+    {
+      "id": "beat_12",
+      "title": { "zh": "全任务零样本全景与收束", "en": "Zero-Shot Omni Gallery & Finale" },
+      "chapter": "08 · FINALE",
+      "t0": 170.0,
+      "t1": 180.0,
+      "sceneId": "stage08_finale",
+      "pacing": "HOLD",
+      "telemetry": "COCO 72.0 · LVIS 46.9 · ScreenSpot-Pro 36.8 · DocLayNet 89.5 · TotalText 56.6",
+      "caption": {
+        "zh": "单一 3B 模型零架构改动，在 COCO 零样本以 72.0 F1 超过 Grounding DINO，并全面打通长尾检测、GUI 点击、版面、OCR 与姿态估计。",
+        "en": "With zero architecture changes, this single 3B model beats Grounding DINO on zero-shot COCO (72.0 F1) while spanning LVIS, GUI grounding, layout, OCR, and pose."
+      },
+      "visualAction": "Six luminous benchmark cards arranged in a curved 3x2 gallery float gently forward, then dissolve into two counter-rotating orange and cyan concentric rings surrounded by a converging vortex of 420 glowing particles.",
+      "keyframes": [172.5, 177.8],
+      "gate": null
+    }
+  ]
+}

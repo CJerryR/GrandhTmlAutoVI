@@ -3,6 +3,10 @@ node_modules/
 **/node_modules/
 .DS_Store
 
+# PaperPlay local browser cache & rendered exports (keep GitHub Pages lean)
+paperplay/.playwright-browsers/
+paperplay/exports/
+
 # Source archives (do not upload zip bundles to GitHub Pages)
 *.zip
 

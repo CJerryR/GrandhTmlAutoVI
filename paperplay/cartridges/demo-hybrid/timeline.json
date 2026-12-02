@@ -1,0 +1,79 @@
+{
+  "paperId": "demo-hybrid",
+  "title": {
+    "zh": "PaperPlay 双技术栈验收样板",
+    "en": "PaperPlay Dual-Stack Acceptance Demo"
+  },
+  "totalDuration": 16.0,
+  "fps": 60,
+  "beats": [
+    {
+      "id": "beat_01",
+      "title": {
+        "zh": "3D 特征块入场",
+        "en": "3D Feature Block Entry"
+      },
+      "chapter": "01 · Three.js",
+      "t0": 0.0,
+      "t1": 4.0,
+      "sceneId": "puzzle_3d",
+      "pacing": "BUILD",
+      "telemetry": "Align(Q_token, K_slot) -> cos_sim >= 0.95",
+      "caption": {
+        "zh": "在三维特征空间中，左侧的查询特征块需要精准嵌入右侧的目标网格槽位。",
+        "en": "In 3D feature space, the left query block must align precisely into the right target grid slot."
+      },
+      "visualAction": "Against a dark grid floor, a glowing cyan 3D cube rises on the left side while a translucent violet wireframe socket cube rotates into position on the right, linked by a dashed horizontal guide beam.",
+      "keyframes": [1.2, 3.4],
+      "gate": null
+    },
+    {
+      "id": "beat_02",
+      "title": {
+        "zh": "交互拼图吸附关卡",
+        "en": "Interactive 3D Snap Gate"
+      },
+      "chapter": "02 · Gate",
+      "t0": 4.0,
+      "t1": 10.0,
+      "sceneId": "puzzle_3d",
+      "pacing": "HOLD",
+      "telemetry": "||p_query - p_slot||_2 < 0.65 => LOCK_SNAP",
+      "caption": {
+        "zh": "拖动左侧青色特征块靠近右侧紫色槽位，触发磁吸对齐并解锁后续推导。",
+        "en": "Drag the cyan feature block onto the violet target socket to snap-align and unlock the derivation."
+      },
+      "visualAction": "The cyan 3D query cube slides rightward across the dark stage toward the violet target socket, magnetically snaps inside the wireframe cavity, turns bright emerald green, and emits an expanding cyan-gold ring.",
+      "keyframes": [5.2, 7.6, 9.2],
+      "gate": {
+        "type": "drag_and_snap",
+        "triggerP": 0.12,
+        "prompt": {
+          "zh": "用鼠标将左侧青色 3D 特征块拖入右侧紫色槽位完成磁吸对齐",
+          "en": "Drag the left cyan 3D feature block into the right violet socket to snap-align"
+        },
+        "autoDemoDuration": 4.5
+      }
+    },
+    {
+      "id": "beat_03",
+      "title": {
+        "zh": "Canvas 2D + SVG 数学收敛曲线",
+        "en": "Canvas 2D + SVG Convergence Derivation"
+      },
+      "chapter": "03 · 2D Math",
+      "t0": 10.0,
+      "t1": 16.0,
+      "sceneId": "loss_curve_2d",
+      "pacing": "FAST",
+      "telemetry": "L(theta) = E[R(y)] - beta * KL(pi || pi_ref)",
+      "caption": {
+        "zh": "切换到纯 Canvas 2D 与 SVG 视图，观察对齐后的策略奖励曲线快速收敛至稳定上界。",
+        "en": "Switching to a pure Canvas 2D and SVG view, the aligned policy reward curve rapidly converges toward its upper bound."
+      },
+      "visualAction": "On a clean 2D coordinate grid with an SVG formula overlay, a coral baseline curve plateaus early at 0.52 while a glowing cyan reward curve sweeps left to right up to 0.94 with a shaded emerald gain area and a moving tangent marker.",
+      "keyframes": [11.5, 13.8, 15.5],
+      "gate": null
+    }
+  ]
+}

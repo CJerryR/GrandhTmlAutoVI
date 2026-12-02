@@ -1,0 +1,16 @@
+{
+  "name": "paperplay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PaperPlay — Unified Interactive Academic Video Player (Code2Video + Interactive Gate + TVG Dataset Export)",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "verify": "node scripts/verify_offline.mjs",
+    "export:demo": "node scripts/export_video.mjs --cartridge demo-hybrid",
+    "export:rex": "node scripts/export_video.mjs --cartridge rex-omni"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}

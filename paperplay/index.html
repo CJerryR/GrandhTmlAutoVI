@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PaperPlay — Unified Interactive Academic Video Player</title>
+    <link rel="stylesheet" href="./core/styles/hud.css" />
+  </head>
+  <body>
+    <!-- Layer 1 (z: 1): Fullscreen rendering stage (Three.js / Canvas 2D / SVG / DOM) -->
+    <main id="stage"></main>
+
+    <!-- Layer 2 (z: 10): 3D->2D / 2D in-scene annotation DOM pool -->
+    <div id="overlay-annotations"></div>
+
+    <!-- Layer 3 (z: 20): Subtitles + Persistent Interactive Gate guidance capsule -->
+    <div id="overlay-info"></div>
+
+    <!-- Layer 4 (z: 30): Frosted glass HUD (omitted in ?export=1) -->
+    <div id="hud"></div>
+
+    <script type="module">
+      import { TimelinePlayer } from './core/TimelinePlayer.js';
+
+      const params = new URLSearchParams(window.location.search);
+      const cartridgeName = params.get('cartridge') || 'demo-hybrid';
+      const isExport = params.get('export') === '1';
+      const devMode = params.get('dev') === '1';
+      const lang = params.get('lang') === 'en' ? 'en' : 'zh';
+      const exportShowCaptions = params.get('cc') === '1';
+      const fromParam = params.get('from');
+      const galleryBackUrl = fromParam === 'gallery' ? '../index.html' : fromParam === 'modal' ? 'modal' : null;
+
+      async function boot() {
+        const mod = await import(`./cartridges/${cartridgeName}/index.js`);
+        const cartridge = mod.default || mod;
+
+        const player = new TimelinePlayer({
+          cartridge,
+          stageEl: document.getElementById('stage'),
+          annotationsEl: document.getElementById('overlay-annotations'),
+          infoEl: document.getElementById('overlay-info'),
+          hudEl: document.getElementById('hud'),
+          mode: isExport ? 'export' : 'interactive',
+          devMode,
+          lang,
+          exportShowCaptions,
+          galleryBackUrl,
+        });
+
+        await player.init();
+      }
+
+      boot().catch((err) => {
+        console.error('PaperPlay boot failed:', err);
+        const stage = document.getElementById('stage');
+        stage.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#fca5a5;font-family:monospace;padding:24px;">PaperPlay Error: ${err.message}</div>`;
+      });
+    </script>
+  </body>
+</html>

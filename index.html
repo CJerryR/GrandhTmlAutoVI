@@ -489,16 +489,15 @@
         color: var(--dim);
       }
 
-      /* Live Theater Modal (Single lazy-loaded iframe) */
+      /* Frameless Fullscreen PaperPlay Overlay (Zero outer bar / border) */
       .theater-backdrop {
         position: fixed;
         inset: 0;
         z-index: 100;
-        background: rgba(3, 5, 9, 0.88);
-        backdrop-filter: blur(12px);
+        background: #05070b;
         display: none;
         flex-direction: column;
-        padding: 14px;
+        padding: 0;
       }
 
       .theater-backdrop.open {
@@ -509,11 +508,11 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        background: #070a10;
-        border: 1px solid var(--line-strong);
-        border-radius: 14px;
+        background: #05070b;
+        border: none;
+        border-radius: 0;
         overflow: hidden;
-        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+        box-shadow: none;
       }
 
       .theater-bar {
@@ -664,6 +663,7 @@
           <span class="brand-sub" data-i18n="brandSub">WebGL 交互式论文原理演算展厅</span>
         </div>
         <div class="nav-actions">
+          <a class="pill-btn" id="btnGateDemo" href="./paperplay/index.html?cartridge=demo-hybrid&amp;from=gallery" data-i18n="gateDemoBtn">3D 拼图 Gate 样板 ↗</a>
           <button class="pill-btn" id="btnLang" type="button">EN</button>
         </div>
       </header>
@@ -712,26 +712,15 @@
       </footer>
     </div>
 
-    <!-- Single-Instance Lazy Live Preview Theater -->
-    <div class="theater-backdrop" id="theaterModal" role="dialog" aria-modal="true" aria-labelledby="theaterTitle">
+    <!-- Single-Instance Frameless Fullscreen PaperPlay Player -->
+    <div class="theater-backdrop" id="theaterModal" role="dialog" aria-modal="true" aria-label="PaperPlay Player">
       <div class="theater-shell">
-        <div class="theater-bar">
-          <div class="theater-left">
-            <span class="theater-dot" id="theaterDot"></span>
-            <span class="theater-title" id="theaterTitle">PREVIEW</span>
-            <div class="theater-tabs" id="theaterTabs"></div>
-          </div>
-          <div class="theater-right">
-            <a class="pill-btn" id="btnTheaterFullscreen" href="#" target="_blank" rel="noopener noreferrer" data-i18n="openFullTab">新标签全屏打开 ↗</a>
-            <button class="pill-btn" id="btnTheaterClose" type="button" data-i18n="closeTheater">关闭预览 (ESC)</button>
-          </div>
-        </div>
         <div class="theater-frame-wrap">
-          <div class="theater-loading" id="theaterLoading" data-i18n="loadingScene">正在初始化 WebGL 演算舞台…</div>
+          <div class="theater-loading" id="theaterLoading" data-i18n="loadingScene">正在初始化 PaperPlay 演算舞台…</div>
           <iframe
             id="theaterFrame"
             class="theater-frame"
-            title="Interactive Paper Preview"
+            title="PaperPlay Player"
             allow="autoplay; fullscreen"
             allowfullscreen
           ></iframe>
@@ -747,7 +736,8 @@
           title: "DUALVISION",
           arxiv: "arXiv:2604.18829",
           arxivUrl: "https://arxiv.org/abs/2604.18829",
-          entryUrl: "./dualvision/index.html",
+          cartridge: "dualvision",
+          entryUrl: "./paperplay/index.html?cartridge=dualvision",
           accent: "#00e5ff",
           duration: "03:15",
           structure: { zh: "10 幕 · 双光谱演算", en: "10 Acts · Dual-Spectrum" },
@@ -811,7 +801,8 @@
           title: "GETok",
           arxiv: "arXiv:2512.10554",
           arxivUrl: "https://arxiv.org/abs/2512.10554",
-          entryUrl: "./getok/dist/index.html",
+          cartridge: "getok",
+          entryUrl: "./paperplay/index.html?cartridge=getok",
           accent: "#a78bfa",
           duration: "02:40",
           structure: { zh: "12 幕 36 拍 · 2D 词表", en: "12 Ch · 36 Beats · 2D Vocab" },
@@ -873,7 +864,8 @@
           title: "Rex-Omni 3B",
           arxiv: "arXiv:2510.12798",
           arxivUrl: "https://arxiv.org/abs/2510.12798",
-          entryUrl: "./rex-omni/index.html",
+          cartridge: "rex-omni",
+          entryUrl: "./paperplay/index.html?cartridge=rex-omni",
           accent: "#ff6a1a",
           duration: "03:00",
           structure: { zh: "28 镜 · 帧同步测绘台", en: "28 Shots · Photogrammetry Desk" },
@@ -924,53 +916,55 @@
 
       const UI_COPY = {
         zh: {
-          brandSub: "WebGL 交互式论文原理演算展厅",
-          eyebrow: "INTERACTIVE VISUAL COMPUTATION · 3 PAPERS",
+          brandSub: "PaperPlay 液态玻璃交互式论文展厅",
+          gateDemoBtn: "3D 拼图 Gate 样板 ↗",
+          eyebrow: "PAPERPLAY UNIFIED CINEMA · 3 PAPERS",
           heroTitle: "把顶会论文做成可交互的 3D 原理演示片",
           heroDesc:
-            "不靠长篇文字或静态幻灯片——每篇论文均由 Three.js / GLSL 实时渲染、3D→2D 空间现场标注与三层程序化 Web Audio 配乐驱动。点击下方任意卡片即可在页内剧场即时预览，或直接进入全屏沉浸播放。",
-          stat1: "完整自动播放交互片",
-          stat2: "总演算时长 · 支持拖拽跳幕",
+            "外层为沉浸式论文展厅，点进去由统一的 PaperPlay 液态玻璃播放器驱动：支持滚轮无级变速、分段 Beat 进度条、2.5 秒自动隐藏 HUD、交互关卡与按 D 键开启 TVG 科研质检抽屉。",
+          stat1: "完整交互式论文影片",
+          stat2: "总演算时长 · 统一液态玻璃 HUD",
           stat3: "纯前端静态零后端运行",
-          stat4: "内置双语切换与 3 题自测",
-          galleryTitle: "EXHIBITION GALLERY · 选择论文开始体验",
-          shortcutHint: "快捷键：按 1 / 2 / 3 快速打开剧场预览 · Esc 关闭",
+          stat4: "双语切换 · TVG 标注一键导出",
+          galleryTitle: "EXHIBITION GALLERY · 选择论文进入 PaperPlay 观影",
+          shortcutHint: "快捷键：按 1 / 2 / 3 快速打开剧场预览 · Esc 关闭 · 观影时按 D 键开 TVG 质检",
           btnPreview: "页内剧场预览",
-          btnLaunch: "全屏沉浸进入 ↗",
-          hoverPlay: "▶ 点击打开交互预览",
+          btnLaunch: "全屏沉浸观影 ↗",
+          hoverPlay: "▶ 点击进入 PaperPlay 剧场",
           openFullTab: "新标签全屏打开 ↗",
           closeTheater: "关闭预览 (ESC)",
-          loadingScene: "正在初始化 WebGL 演算舞台…",
-          footerNote: "Built for GitHub Pages · Pure Static WebGL / GLSL / Web Audio · No External CDN Required",
+          loadingScene: "正在初始化 PaperPlay 演算舞台…",
+          footerNote: "Powered by PaperPlay · Pure Static WebGL / GLSL / Liquid Glass HUD · GitHub Pages Ready",
           guide: [
-            "<strong>🎧 建议佩戴耳机</strong>：三部作品均内置三层程序化 Web Audio 配乐",
-            "<strong>⌨️ 自由控制</strong>：支持空格播放/暂停、滚轮或进度条拖拽、右侧章节直达",
-            "<strong>🌐 双语 & 自测</strong>：顶栏随时切换中英文、开关底部字幕并参与 3 题机制自测",
+            "<strong>🎬 统一液态玻璃播放</strong>：三篇论文均接入 PaperPlay，2.5 秒静止自动隐藏上下胶囊",
+            "<strong>⌨️ 自由控制</strong>：支持滚轮加速/倒放、空格播放/暂停、分段进度条跳转与章节目录",
+            "<strong>🔬 科研质检</strong>：观影时按 <strong>D</strong> 键打开 TVG 质检抽屉，实时核对 visualAction 并导出标注 JSON",
           ],
         },
         en: {
-          brandSub: "Interactive WebGL Paper Explainer Gallery",
-          eyebrow: "INTERACTIVE VISUAL COMPUTATION · 3 PAPERS",
+          brandSub: "PaperPlay Liquid Glass Paper Gallery",
+          gateDemoBtn: "3D Gate Demo ↗",
+          eyebrow: "PAPERPLAY UNIFIED CINEMA · 3 PAPERS",
           heroTitle: "Interactive 3D Visual Explainers for Vision Papers",
           heroDesc:
-            "No walls of text or static slide decks—each paper runs live in Three.js / GLSL with 3D-to-2D spatial callouts and a 3-layer procedural Web Audio score. Preview any film inline in the theater or launch fullscreen.",
-          stat1: "Auto-playing interactive films",
-          stat2: "Total runtime · scrubbable timeline",
+            "Browse the exhibition gallery and launch any film inside the unified PaperPlay Liquid Glass player—with smooth wheel scrubbing, segmented beat timeline, 2.5s auto-hide HUD, Interactive Gates, and D-key TVG QC inspector.",
+          stat1: "Interactive paper films",
+          stat2: "Total runtime · unified Liquid Glass HUD",
           stat3: "100% static client-side WebGL",
-          stat4: "Built-in ZH/EN toggle & 3-Q quiz",
+          stat4: "Bilingual · 1-click TVG JSON export",
           galleryTitle: "EXHIBITION GALLERY · SELECT A PAPER",
-          shortcutHint: "Shortcuts: Press 1 / 2 / 3 to open Theater Preview · Esc to close",
-          btnPreview: "Live Preview",
+          shortcutHint: "Shortcuts: Press 1 / 2 / 3 for Theater Preview · Esc to close · D for TVG QC",
+          btnPreview: "Theater Preview",
           btnLaunch: "Fullscreen ↗",
-          hoverPlay: "▶ Open Live Preview",
+          hoverPlay: "▶ Launch in PaperPlay",
           openFullTab: "Open Fullscreen ↗",
           closeTheater: "Close (ESC)",
-          loadingScene: "Initializing WebGL stage…",
-          footerNote: "Built for GitHub Pages · Pure Static WebGL / GLSL / Web Audio · No External CDN Required",
+          loadingScene: "Initializing PaperPlay stage…",
+          footerNote: "Powered by PaperPlay · Pure Static WebGL / GLSL / Liquid Glass HUD · GitHub Pages Ready",
           guide: [
-            "<strong>🎧 Headphones Recommended</strong>: 3-layer procedural Web Audio score in every film",
-            "<strong>⌨️ Full Control</strong>: Space to play/pause, scroll or drag scrubber, jump via chapter rail",
-            "<strong>🌐 Bilingual & Quiz</strong>: Toggle ZH/EN, subtitles, and 3-question self-check in top bar",
+            "<strong>🎬 Unified Liquid Glass Player</strong>: All 3 papers run in PaperPlay with 2.5s auto-hiding HUD",
+            "<strong>⌨️ Full Control</strong>: Wheel scrub forward/reverse, Space play/pause, segmented beat scrubber",
+            "<strong>🔬 Research QC</strong>: Press <strong>D</strong> inside any film to inspect visualAction & export TVG JSON",
           ],
         },
       };
@@ -982,13 +976,8 @@
       const guideItems = document.getElementById("guideItems");
       const btnLang = document.getElementById("btnLang");
       const theaterModal = document.getElementById("theaterModal");
-      const theaterTitle = document.getElementById("theaterTitle");
-      const theaterDot = document.getElementById("theaterDot");
-      const theaterTabs = document.getElementById("theaterTabs");
       const theaterFrame = document.getElementById("theaterFrame");
       const theaterLoading = document.getElementById("theaterLoading");
-      const btnTheaterFullscreen = document.getElementById("btnTheaterFullscreen");
-      const btnTheaterClose = document.getElementById("btnTheaterClose");
 
       function renderUI() {
         const copy = UI_COPY[lang];
@@ -1028,7 +1017,7 @@
               </div>
               <div class="card-actions">
                 <button class="btn-primary" type="button" data-preview="${p.id}">${copy.btnPreview}</button>
-                <a class="btn-secondary" href="${p.entryUrl}" target="_blank" rel="noopener noreferrer">${copy.btnLaunch}</a>
+                <a class="btn-secondary" href="${p.entryUrl}&amp;from=gallery&amp;lang=${lang}">${copy.btnLaunch}</a>
               </div>
             </div>
           </article>
@@ -1046,33 +1035,16 @@
             });
           }
         });
-
-        renderTheaterTabs();
-      }
-
-      function renderTheaterTabs() {
-        theaterTabs.innerHTML = PAPERS.map(
-          (p) =>
-            `<button type="button" class="tab-btn ${p.id === activePaperId ? "active" : ""}" data-switch="${p.id}">${p.title}</button>`
-        ).join("");
-        theaterTabs.querySelectorAll("[data-switch]").forEach((btn) => {
-          btn.addEventListener("click", () => openTheater(btn.getAttribute("data-switch")));
-        });
       }
 
       function openTheater(paperId) {
         const paper = PAPERS.find((p) => p.id === paperId);
         if (!paper) return;
         activePaperId = paper.id;
-        theaterTitle.textContent = `${paper.title} · ${paper.arxiv}`;
-        theaterDot.style.background = paper.accent;
-        theaterDot.style.boxShadow = `0 0 10px ${paper.accent}`;
-        btnTheaterFullscreen.href = paper.entryUrl;
         theaterLoading.classList.remove("hidden");
-        theaterFrame.src = paper.entryUrl;
+        theaterFrame.src = `${paper.entryUrl}&from=modal&lang=${lang}`;
         theaterModal.classList.add("open");
         document.body.style.overflow = "hidden";
-        renderTheaterTabs();
       }
 
       function closeTheater() {
@@ -1089,9 +1061,8 @@
         }
       });
 
-      btnTheaterClose.addEventListener("click", closeTheater);
-      theaterModal.addEventListener("click", (e) => {
-        if (e.target === theaterModal) closeTheater();
+      window.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "paperplay:close-theater") closeTheater();
       });
 
       btnLang.addEventListener("click", () => {

@@ -1,0 +1,216 @@
+{
+  "paperId": "getok",
+  "arxivId": "arXiv:2512.10554",
+  "title": {
+    "zh": "GETok: 以原生 2D 空间词表统一多模态指代与定位",
+    "en": "GETok: Grounding Everything in Tokens for MLLMs"
+  },
+  "totalDuration": 160.0,
+  "fps": 60,
+  "beats": [
+    {
+      "id": "gt_01",
+      "title": { "zh": "1D 坐标的拓扑失效", "en": "1D Serialization Failure" },
+      "chapter": "01 · 1D COLLAPSE",
+      "t0": 0.0,
+      "t1": 13.5,
+      "sceneId": "getok_stage",
+      "pacing": "HOLD",
+      "telemetry": "P(valid)=0.98^36 ≈ 48.3% · \"124\"->\"724\" (+600px jump)",
+      "caption": {
+        "zh": "用 1D 文本串联 36 个坐标 token 有效率跌至 48.3%，且把 \"124\" 首位错成 \"7\" 仅错 1 个 token，预测框却跳变 600px。",
+        "en": "Serializing 36 text tokens drops validity to 48.3%, and flipping \"124\" to \"724\" is a 1-token error yet causes a 600px spatial jump."
+      },
+      "visualAction": "A 36-token text coordinate sequence fragments in 3D space as a single digit flip from 1 to 7 launches a crimson bounding box 600 pixels across the canvas with camera tilt.",
+      "keyframes": [4.5, 10.5],
+      "gate": null
+    },
+    {
+      "id": "gt_02",
+      "title": { "zh": "原生 2D 空间词表", "en": "Native 2D Spatial Vocab" },
+      "chapter": "02 · 2D VOCAB",
+      "t0": 13.5,
+      "t1": 25.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "V = V_LLM ∪ T_grid(1024) ∪ T_offset(10) · ZERO ARCH MOD",
+      "caption": {
+        "zh": "GETok 保持 Qwen2.5-VL-7B 架构不变，仅在词表末尾追加 32×32 可学习 grid token 与 10 个精修 token 作为原生二维空间锚点。",
+        "en": "Keeping Qwen2.5-VL-7B unchanged, GETok appends 32×32 learnable grid tokens and 10 refinement tokens as native 2D spatial anchors."
+      },
+      "visualAction": "A 32x32 glowing violet 2D lattice unfolds horizontally from the tail of the vocabulary bar, mapping 1,024 uniform grid anchors directly onto the image plane.",
+      "keyframes": [18.0, 23.0],
+      "gate": null
+    },
+    {
+      "id": "gt_03",
+      "title": { "zh": "Resize 与 2D 拓扑激活", "en": "Resize & 2D Spatial Attention" },
+      "chapter": "03 · ATTENTION",
+      "t0": 25.0,
+      "t1": 38.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "RefCOCOg: Pad 85.9 · Crop 86.2 · Resize 87.4 | Smooth 2D Attention",
+      "caption": {
+        "zh": "预处理消融中直接 Resize 取得最高的 87.4；相比零散的 1D 响应，2D grid token 沿目标轮廓形成平滑局部激活。",
+        "en": "Direct Resize peaks at 87.4 on RefCOCOg, and 2D grid tokens form smooth contour-aligned local attention instead of scattered 1D spikes."
+      },
+      "visualAction": "Overhead camera views the 32x32 lattice as smooth cyan attention ripples illuminate along a hollow 3D bicycle contour instead of fragmented background noise.",
+      "keyframes": [29.0, 35.0],
+      "gate": null
+    },
+    {
+      "id": "gt_04",
+      "title": { "zh": "贪心掩码稀疏压缩", "en": "Greedy Mask Compression" },
+      "chapter": "04 · GREEDY",
+      "t0": 38.0,
+      "t1": 51.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "32×32: 8.7 tok/mask vs 64×64: 14.6 · Frozen SAM Proposals",
+      "caption": {
+        "zh": "以 32×32 网格点提示冻结的 SAM 生成候选掩码池并按 IoU 降序贪心求并，将复杂掩码平均压缩至 8.7 个 grid token。",
+        "en": "Prompting frozen SAM on the 32×32 grid and greedily merging by IoU compresses complex masks down to 8.7 grid tokens on average."
+      },
+      "visualAction": "Candidate SAM mask layers stack above the bicycle lattice while redundant overlapping masks dissolve away, leaving 8 glowing sparse anchor tokens.",
+      "keyframes": [42.5, 48.0],
+      "gate": null
+    },
+    {
+      "id": "gt_05",
+      "title": { "zh": "词表瓶颈与形态学分区", "en": "Vocab Bottleneck & Pools" },
+      "chapter": "05 · POOLS",
+      "t0": 51.0,
+      "t1": 65.5,
+      "sceneId": "getok_stage",
+      "pacing": "HOLD",
+      "telemetry": "64² - 32² = +3,072 vocab slots · Inside(E) / Ring(D) / Hard-Del(B) / Far",
+      "caption": {
+        "zh": "直接升到 64×64 会暴涨 3,072 个词表槽位；GETok 用形态学侵蚀、膨胀环带与边界窄带将锚点划为四类区域指导粗提案。",
+        "en": "Doubling to 64×64 inflates the vocabulary by 3,072 slots; GETok instead partitions anchors into four morphological pools to guide proposals."
+      },
+      "visualAction": "A towering 64x64 vocabulary monolith zooms in via Dolly Zoom, then transitions to color-coded erosion, dilation ring, and boundary ribbon zones around the thin bicycle tire.",
+      "keyframes": [57.0, 62.5],
+      "gate": null
+    },
+    {
+      "id": "gt_06",
+      "title": { "zh": "Offset 与 Delete 精修高潮", "en": "Offset + Delete Refinement Climax" },
+      "chapter": "06 · REFINE",
+      "t0": 65.5,
+      "t1": 85.0,
+      "sceneId": "getok_stage",
+      "pacing": "HOLD",
+      "telemetry": "+10 TOKENS -> 64×64 EFF. RES · REC 70.9->72.6 · RES 67.2->68.2",
+      "caption": {
+        "zh": "仅引入 9 个 3×3 位移 offset token 与 1 个 <DELETE> token，即可把边界锚点拉回轮胎内部并剔除误检点，省下 3,072 个词表位。",
+        "en": "Adding just nine 3×3 offset tokens plus <DELETE> shifts boundary anchors onto the tire and purges false positives, saving 3,072 vocab slots."
+      },
+      "visualAction": "Ten glowing rune pills light up as green vectors pull ring anchors inward onto the thin tire rim while crimson beams vaporize false-positive outliers via <DELETE>.",
+      "keyframes": [71.0, 76.5, 82.0],
+      "gate": null
+    },
+    {
+      "id": "gt_07",
+      "title": { "zh": "多目标与双向泛化", "en": "Multi-Task & Bidirectional" },
+      "chapter": "07 · MULTI-TASK",
+      "t0": 85.0,
+      "t1": 96.0,
+      "sceneId": "getok_stage",
+      "pacing": "FAST",
+      "telemetry": "gRES 69.0 cIoU · RefCOCOg Caption 110.5 CIDEr · HumanRef 70.7 F1",
+      "caption": {
+        "zh": "同一套 2D 词表天然支持 gRefCOCO 多目标分割（69.0 cIoU）、区域描述（110.5 CIDEr）与密集目标指点（70.7 F1）。",
+        "en": "The same 2D lexicon seamlessly powers multi-instance gRES (69.0 cIoU), region captioning (110.5 CIDEr), and dense pointing (70.7 F1)."
+      },
+      "visualAction": "Multiple distinct object clusters light up simultaneously across the 2D lattice, sending bidirectional token streams upward for region captioning and dense pointing.",
+      "keyframes": [88.5, 93.5],
+      "gate": null
+    },
+    {
+      "id": "gt_08",
+      "title": { "zh": "低熵 2D 地形上的 GRPO", "en": "Geometry-Aware GRPO" },
+      "chapter": "08 · GRPO",
+      "t0": 96.0,
+      "t1": 113.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "G=8 Rollouts · Stage-2 200 steps (no <think>) · GETok-R1 RES 72.7 (+4.5%)",
+      "caption": {
+        "zh": "1D 坐标奖励地形布满尖刺断崖，而 2D 网格构成平滑低熵地形；两阶段 GRPO 将 RES 均值推升至 72.7（较 SFT +4.5%）。",
+        "en": "Unlike jagged 1D reward cliffs, GETok's 2D lattice forms a smooth low-entropy landscape where two-stage GRPO lifts RES Avg to 72.7 (+4.5%)."
+      },
+      "visualAction": "Camera sweeps from a jagged crimson 1D cliff landscape over to a smooth cyan 2D valley where 8 glowing GRPO rollout trajectories converge rapidly to the global peak.",
+      "keyframes": [99.0, 108.5],
+      "gate": null
+    },
+    {
+      "id": "gt_09",
+      "title": { "zh": "两阶段奖励消融", "en": "Two-Stage Reward Ablations" },
+      "chapter": "09 · ABLATION",
+      "t0": 113.0,
+      "t1": 121.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "ReasonSeg Grid: 57.2 -> 58.6 -> 60.1 · Offset: 60.5 -> 61.2 -> 62.8",
+      "caption": {
+        "zh": "奖励消融证实三项几何奖励缺一不可：去掉 Box 点云发散，去掉关键点则扎堆，叠加精修奖励后 ReasonSeg 达 62.8。",
+        "en": "Ablations confirm every geometry reward term matters, lifting ReasonSeg from 57.2 to 60.1 in stage one and 62.8 with offset refinement."
+      },
+      "visualAction": "Three 3D ablation columns rise side by side contrasting scattered points, clumped points, and evenly distributed contour anchors reaching 62.8.",
+      "keyframes": [115.5, 119.5],
+      "gate": null
+    },
+    {
+      "id": "gt_10",
+      "title": { "zh": "无掩码解码器登顶基准", "en": "SOTA Without Mask Decoder" },
+      "chapter": "10 · SOTA",
+      "t0": 121.0,
+      "t1": 131.0,
+      "sceneId": "getok_stage",
+      "pacing": "HOLD",
+      "telemetry": "RES 72.7 SOTA · REC@0.8 74.4 (+5.1% over Qwen2.5-VL 69.3)",
+      "caption": {
+        "zh": "不训练专用掩码解码器，GETok-R1 以 72.7 RES 超越 LISA、Qwen2.5-VL 与 VisionReasoner，严苛 REC@0.8 达 74.4。",
+        "en": "With no trained mask decoder, GETok-R1 reaches 72.7 RES Avg and 74.4 REC@0.8 (+5.1% over Qwen2.5-VL)."
+      },
+      "visualAction": "Glowing 3D benchmark bars ascend across LISA, Qwen2.5-VL, VisionReasoner, and GETok-R1, with the cyan GETok-R1 bar locking tallest at 72.7 and 74.4.",
+      "keyframes": [124.5, 129.0],
+      "gate": null
+    },
+    {
+      "id": "gt_11",
+      "title": { "zh": "真实城市场景多几何落地", "en": "Real Urban Driving Deployment" },
+      "chapter": "11 · DRIVING",
+      "t0": 131.0,
+      "t1": 143.0,
+      "sceneId": "getok_stage",
+      "pacing": "BUILD",
+      "telemetry": "Lane F1 0.48->0.58 (+18% Recall) · Obstacle 89.64% · Sign 83.67%",
+      "caption": {
+        "zh": "在真实城市驾驶场景中用同一词表统一折线、框与关键点，弯道车道线 F1 升至 0.58，障碍物与标志颜色识别全面跃升。",
+        "en": "In real urban driving, one lexicon unifies lane polylines, boxes, and keypoints—lifting curved lane F1 to 0.58 and sign color to 83.67%."
+      },
+      "visualAction": "A dynamic 3D urban driving corridor unfolds forward with glowing curved lane polylines, obstacle bounding boxes, and traffic-sign highlight tags tracking in real time.",
+      "keyframes": [135.0, 140.5],
+      "gate": null
+    },
+    {
+      "id": "gt_12",
+      "title": { "zh": "即插即用解码器与收束", "en": "Plug-and-Play SAM2 & Recap" },
+      "chapter": "12 · FINALE",
+      "t0": 143.0,
+      "t1": 160.0,
+      "sceneId": "getok_stage",
+      "pacing": "HOLD",
+      "telemetry": "SAM -> SAM2 Zero-Shot: +0.8% cIoU (ZERO RETRAIN) · arXiv:2512.10554",
+      "caption": {
+        "zh": "由于空间词表与外置分割器完全解耦，推理期直接把 SAM 换成 SAM2 零重训即再获 +0.8% cIoU 增益。",
+        "en": "Because spatial tokens decouple from the external segmenter, swapping SAM for SAM2 at inference adds +0.8% cIoU with zero retraining."
+      },
+      "visualAction": "The external SAM module detaches smoothly from the 2D token bus and snaps in a glowing cyan SAM2 decoder module, concluding on the GETok emblem.",
+      "keyframes": [149.5, 156.5],
+      "gate": null
+    }
+  ]
+}
